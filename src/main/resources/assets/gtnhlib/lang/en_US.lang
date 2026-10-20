@@ -287,6 +287,8 @@ gtnhlib.gui.teams.admin.force_edit_team_name=Force Edit Team Name
 gtnhlib.gui.teams.admin.force_merge_into_team=Force Merge First Selection Into This Team
 gtnhlib.gui.teams.admin.force_merge_confirmation=Force Merge %s into %s? %s and all its data will be deleted!
 
+gtnhlib.hud.key_not_set=key not set
+
 commands.title.cleared.single=Cleared title for %s
 commands.title.reset.single=Reset title options for %s
 commands.title.show.title.single=Showed title to %s
