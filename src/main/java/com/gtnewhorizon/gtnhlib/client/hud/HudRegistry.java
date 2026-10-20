@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 
 import org.lwjgl.opengl.GL11;
@@ -32,6 +33,12 @@ public final class HudRegistry {
 
     private static HudRegistryBackend backend = HudRegistryBackend.NONE;
     private static boolean drawingPreview;
+
+    private static ScaledResolution resolution;
+    private static int resolutionDisplayWidth;
+    private static int resolutionDisplayHeight;
+    private static int resolutionGuiScale;
+    private static boolean resolutionUnicode;
 
     private HudRegistry() {}
 
@@ -104,8 +111,21 @@ public final class HudRegistry {
         return !drawingPreview && backend.isHidingContent(element);
     }
 
+    /** Measured again only when something it depends on changes, since the HUD asks for it every frame. */
     public static ScaledResolution getResolution() {
-        return backend.getResolution();
+        Minecraft mc = Minecraft.getMinecraft();
+        boolean unicode = mc.func_152349_b();
+        if (resolution == null || mc.displayWidth != resolutionDisplayWidth
+                || mc.displayHeight != resolutionDisplayHeight
+                || mc.gameSettings.guiScale != resolutionGuiScale
+                || unicode != resolutionUnicode) {
+            resolutionDisplayWidth = mc.displayWidth;
+            resolutionDisplayHeight = mc.displayHeight;
+            resolutionGuiScale = mc.gameSettings.guiScale;
+            resolutionUnicode = unicode;
+            resolution = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
+        }
+        return resolution;
     }
 
     /**
@@ -210,6 +230,9 @@ public final class HudRegistry {
 
     /** From the default bounds to the player's, or back when undoing. */
     private static void translate(HudElement element, int screenWidth, int screenHeight, boolean undo) {
+        if (!hasBackend()) {
+            return;
+        }
         HudBounds defaultBounds = element.getDefaultBounds(screenWidth, screenHeight);
         HudBounds bounds = backend.getBounds(element, defaultBounds, screenWidth, screenHeight);
         float playerScale = backend.getScale(element);

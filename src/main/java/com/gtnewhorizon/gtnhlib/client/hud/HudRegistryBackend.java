@@ -2,9 +2,6 @@ package com.gtnewhorizon.gtnhlib.client.hud;
 
 import java.util.function.Consumer;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
-
 import cpw.mods.fml.common.gameevent.TickEvent;
 
 /**
@@ -36,11 +33,6 @@ public interface HudRegistryBackend {
 
     default float getScale(HudElement element) {
         return 1;
-    }
-
-    default ScaledResolution getResolution() {
-        Minecraft mc = Minecraft.getMinecraft();
-        return new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
     }
 
     /** See {@link HudRegistry#skipFrameEndHandler}. */
