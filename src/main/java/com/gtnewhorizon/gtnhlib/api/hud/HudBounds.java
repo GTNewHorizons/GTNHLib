@@ -1,4 +1,4 @@
-package com.gtnewhorizon.gtnhlib.client.hud;
+package com.gtnewhorizon.gtnhlib.api.hud;
 
 /** A rectangle on the HUD, in GUI scaled pixels. */
 public final class HudBounds {

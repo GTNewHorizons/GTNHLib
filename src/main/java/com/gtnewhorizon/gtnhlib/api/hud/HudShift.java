@@ -1,4 +1,4 @@
-package com.gtnewhorizon.gtnhlib.client.hud;
+package com.gtnewhorizon.gtnhlib.api.hud;
 
 import net.minecraft.client.gui.ScaledResolution;
 
