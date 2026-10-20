@@ -24,6 +24,18 @@ public final class HudShift {
         return shifted;
     }
 
+    /**
+     * For drawing that can not be skipped, like one of several things in the same method: moved when shown, drawn
+     * invisibly when hidden. Call {@link #end()} after it either way.
+     */
+    public void beginOrHide(HudElement element) {
+        begin(element);
+        invisible = !shifted;
+        if (invisible) {
+            setColorWrites(false);
+        }
+    }
+
     /** Safe to call also when the drawing stopped early or the move was never started. */
     public void end() {
         if (shifted) {
