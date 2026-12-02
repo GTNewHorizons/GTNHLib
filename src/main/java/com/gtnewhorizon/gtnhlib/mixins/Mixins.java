@@ -76,7 +76,8 @@ public enum Mixins implements IMixins {
     WORLD_LOAD_WARNING(new MixinBuilder("Accessors for the world conversion warning screen system")
             .addCommonMixins("AccessorGuiNotification", "AccessorStartupQuery").setPhase(Phase.EARLY)),
     MODDED_FLOWERS_IN_FLOWER_POT(new MixinBuilder()
-            .addCommonMixins("MixinBlockFlowerPot", "MixinTileEntityFlowerPot", "MixinRenderBlocks_FlowerPot")
+            .addCommonMixins("MixinBlockFlowerPot", "MixinTileEntityFlowerPot")
+            .addClientMixins("MixinRenderBlocks_FlowerPot")
             .setApplyIf(() -> GTNHLibConfig.enableMoreFlowerPottage).setPhase(Phase.EARLY)),
     BIOMES_O_PLENTY_FLOWER_POT(new MixinBuilder("Implement IFlowerPottable on BoP blocks")
             .setApplyIf(() -> GTNHLibConfig.enableMoreFlowerPottage).setPhase(Phase.LATE)
