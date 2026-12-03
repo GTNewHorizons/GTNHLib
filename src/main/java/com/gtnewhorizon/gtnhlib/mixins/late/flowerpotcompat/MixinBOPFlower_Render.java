@@ -28,13 +28,13 @@ public class MixinBOPFlower_Render {
                 x,
                 y,
                 z,
-                getScale(blockAccess.getBlockMetadata(x, y, z)));
+                nhlib$getScale(blockAccess.getBlockMetadata(x, y, z)));
         tess.addTranslation(0, -4F / 16F, 0);
         return true;
     }
 
     @Unique
-    private float getScale(int meta) {
+    private float nhlib$getScale(int meta) {
         return switch (meta) {
             case 4 -> 0.7F;
             case 11, 12 -> 0.45F;
