@@ -59,6 +59,7 @@ public enum Mixins implements IMixins {
     CUSTOM_CHAT_COMPONENT_REGISTRATION(new MixinBuilder("Custom chat component registration")
             .addCommonMixins("MixinIChatComponentSerializer").setPhase(Phase.EARLY)),
     ITEM_CHAT_TOOLTIP(Side.CLIENT, "MixinGuiChat_ItemTooltip"),
+    CHAT_CLIENT_CLICK(Side.CLIENT, "MixinGuiChat_ClientClick"),
     ITEM_CHAT_COMPONENT(new MixinBuilder("Localize item names in chat components on the client")
             .addCommonMixins("MixinItemStack_GetChatComponent").setPhase(Phase.EARLY)
             .setApplyIf(() -> GTNHLibConfig.enableLocalizedItemChatComponents)),
