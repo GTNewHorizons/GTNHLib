@@ -36,6 +36,7 @@ public class BlockPropertyInit {
 
         VanillaBlockProperties.initVanilla();
         FlowerPotProperties.register();
+        FireProperty.register();
         RedstoneWireProperty.register();
         StemProperty.register();
     }
