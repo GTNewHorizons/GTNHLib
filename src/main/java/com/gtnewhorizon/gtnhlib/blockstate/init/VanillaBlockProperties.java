@@ -297,19 +297,9 @@ class VanillaBlockProperties {
 
         registerProperty(BlockSlab.class, new SlabTopProperty());
 
-        registerProperty(BlockStairs.class, DirectionBlockProperty.facing(0b11, dir -> switch (dir) {
-            case EAST -> 0;
-            case WEST -> 1;
-            case SOUTH -> 2;
-            case NORTH -> 3;
-            default -> 0;
-        }, meta -> switch (meta) {
-            case 0 -> EAST;
-            case 1 -> WEST;
-            case 2 -> SOUTH;
-            case 3 -> NORTH;
-            default -> NORTH;
-        }));
+        registerProperty(
+                BlockStairs.class,
+                DirectionBlockProperty.facing(0b11, StairsProperty::getStairMeta, StairsProperty::getStairFacing));
 
         registerProperty(BlockStairs.class, DirectionBlockProperty.facing(0b100, dir -> switch (dir) {
             case UP -> 0;
