@@ -53,6 +53,10 @@ public class BlockPropertyInit {
             };
         }
 
+        /**
+         * The whole meta is only the baseline a state is placed with, see {@code BlockStateImpl#getPlacedMeta}. Writing
+         * it here would overwrite the other meta properties, which are applied before it.
+         */
         @Override
         public int getMeta(Integer value, int existing) {
             return existing;
