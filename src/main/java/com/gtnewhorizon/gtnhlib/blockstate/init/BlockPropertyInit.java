@@ -35,6 +35,7 @@ public class BlockPropertyInit {
         });
 
         VanillaBlockProperties.initVanilla();
+        StemProperty.register();
     }
 
     private static class MetaProperty implements IntegerBlockProperty, MetaBlockProperty<Integer> {
