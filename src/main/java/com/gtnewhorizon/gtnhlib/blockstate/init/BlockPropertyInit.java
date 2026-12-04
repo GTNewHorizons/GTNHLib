@@ -35,6 +35,7 @@ public class BlockPropertyInit {
         });
 
         VanillaBlockProperties.initVanilla();
+        FlowerPotProperties.register();
         StemProperty.register();
     }
 
