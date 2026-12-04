@@ -38,6 +38,7 @@ public class BlockPropertyInit {
         HorizontalConnectionProperty.register();
         FlowerPotProperties.register();
         DoublePlantProperty.register();
+        FenceGateProperty.register();
         FireProperty.register();
         RedstoneWireProperty.register();
         StemProperty.register();
