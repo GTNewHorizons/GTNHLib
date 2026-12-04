@@ -35,6 +35,7 @@ public class BlockPropertyInit {
         });
 
         VanillaBlockProperties.initVanilla();
+        HorizontalConnectionProperty.register();
         FlowerPotProperties.register();
         DoublePlantProperty.register();
         FireProperty.register();
