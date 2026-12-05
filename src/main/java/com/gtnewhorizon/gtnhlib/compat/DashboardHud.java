@@ -9,6 +9,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.gtnewhorizon.gtnhlib.GTNHLibConfig;
 import com.gtnewhorizon.gtnhlib.client.title.TitleAPI;
+import com.gtnewhorizon.gtnhlib.util.AboveHotbarHUD;
 import com.gtnewhorizons.dashboard.api.HudBounds;
 import com.gtnewhorizons.dashboard.api.HudElement;
 import com.gtnewhorizons.dashboard.api.HudRegistry;
@@ -33,15 +34,17 @@ public final class DashboardHud {
     private static final String SAMPLE_TITLE = "Title";
     private static final String SAMPLE_SUBTITLE = "Subtitle";
     private static final String SAMPLE_TEXT = "Text above the hotbar";
+    private static final int ABOVE_HOTBAR_TEXT_TOP = 70;
+    private static final long REPORTED_SIZE_MILLIS = 250;
 
     /** Other mods drawing at the same spot can look it up by its id and draw with it. */
     private static final HudElement ABOVE_HOTBAR_TEXT = new HudElement(
             "gtnhlib:above_hotbar_text",
-            (screenWidth, screenHeight) -> new HudBounds(
-                    screenWidth / 2 - HOTBAR_WIDTH / 2,
-                    screenHeight - 70,
-                    HOTBAR_WIDTH,
-                    TEXT_HEIGHT));
+            DashboardHud::getAboveHotbarBounds);
+
+    private static int reportedWidth;
+    private static int reportedHeight;
+    private static long reportedTime;
 
     /** The particles, effects, icon, title and subtitle all move together. */
     private static final HudElement TITLE = new HudElement("gtnhlib:title", DashboardHud::getTitleBounds);
@@ -62,6 +65,32 @@ public final class DashboardHud {
     /** False means the player hid the text, so skip drawing it and do not call {@link #endRender()}. */
     public static boolean beginAboveHotbarText(ScaledResolution resolution) {
         return HudRegistry.beginRender(ABOVE_HOTBAR_TEXT, resolution);
+    }
+
+    /**
+     * For other mods drawing their own text at this spot: its size, centered on the spot, each frame it is drawn. The
+     * element grows to fit it, so moving it near the screen edge keeps the whole text on screen.
+     */
+    public static void reportAboveHotbarSize(int width, int height) {
+        reportedWidth = width;
+        reportedHeight = height;
+        reportedTime = Minecraft.getSystemTime();
+    }
+
+    /** Fits the widest text shown at this spot, but never narrower than the hotbar. */
+    private static HudBounds getAboveHotbarBounds(int screenWidth, int screenHeight) {
+        int width = HOTBAR_WIDTH;
+        int height = TEXT_HEIGHT;
+        String text = AboveHotbarHUD.getShownText();
+        if (text != null) {
+            width = Math.max(width, Minecraft.getMinecraft().fontRenderer.getStringWidth(text));
+        }
+        if (Minecraft.getSystemTime() - reportedTime < REPORTED_SIZE_MILLIS) {
+            width = Math.max(width, reportedWidth);
+            height = Math.max(height, reportedHeight);
+        }
+        int centerY = screenHeight - ABOVE_HOTBAR_TEXT_TOP + TEXT_HEIGHT / 2;
+        return new HudBounds(screenWidth / 2 - width / 2, centerY - height / 2, width, height);
     }
 
     /** False means the player hid the title, so skip drawing it and do not call {@link #endRender()}. */

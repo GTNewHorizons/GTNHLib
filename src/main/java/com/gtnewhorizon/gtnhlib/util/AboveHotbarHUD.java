@@ -44,6 +44,10 @@ public class AboveHotbarHUD {
         FMLCommonHandler.instance().bus().register(instance);
     }
 
+    public static String getShownText() {
+        return ticks >= 0 ? displayText : null;
+    }
+
     @SuppressWarnings("unused")
     @SubscribeEvent
     public void updateTicks(TickEvent.ClientTickEvent event) {
