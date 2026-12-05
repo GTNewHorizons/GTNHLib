@@ -47,7 +47,8 @@ public final class DashboardHud {
     private static long reportedTime;
 
     /** The particles, effects, icon, title and subtitle all move together. */
-    private static final HudElement TITLE = new HudElement("gtnhlib:title", DashboardHud::getTitleBounds);
+    private static final HudElement TITLE = new HudElement("gtnhlib:title", DashboardHud::getTitleBounds)
+            .setActiveCheck(() -> GTNHLibConfig.enableTitleOverlay);
 
     private DashboardHud() {}
 
