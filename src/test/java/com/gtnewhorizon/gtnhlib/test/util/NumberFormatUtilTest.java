@@ -196,6 +196,36 @@ public class NumberFormatUtilTest {
     }
 
     @Test
+    void fluidSlotAmountFitsASlotAndHasNoUnitByDefault() {
+        Locale oldLocale = Locale.getDefault(Locale.Category.FORMAT);
+        boolean oldShowUnit = NumberFormatConfig.showFluidUnitInSlots;
+        boolean oldMillibuckets = NumberFormatConfig.useForgeFluidMillibuckets;
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.US);
+            NumberFormatConfig.showFluidUnitInSlots = false;
+
+            assertEquals("0", NumberFormatUtil.formatFluidSlotAmount(0));
+            assertEquals("144", NumberFormatUtil.formatFluidSlotAmount(144));
+            assertEquals("9,999", NumberFormatUtil.formatFluidSlotAmount(9_999));
+            assertEquals("10K", NumberFormatUtil.formatFluidSlotAmount(10_000));
+            assertEquals("12.3K", NumberFormatUtil.formatFluidSlotAmount(12_399));
+            assertEquals("999.9K", NumberFormatUtil.formatFluidSlotAmount(999_999));
+            assertEquals("1.5M", NumberFormatUtil.formatFluidSlotAmount(1_599_999L));
+            assertEquals("2.1B", NumberFormatUtil.formatFluidSlotAmount(Integer.MAX_VALUE));
+
+            NumberFormatConfig.showFluidUnitInSlots = true;
+            NumberFormatConfig.useForgeFluidMillibuckets = true;
+            assertEquals("144mB", NumberFormatUtil.formatFluidSlotAmount(144));
+            NumberFormatConfig.useForgeFluidMillibuckets = false;
+            assertEquals("12.3KL", NumberFormatUtil.formatFluidSlotAmount(12_345));
+        } finally {
+            NumberFormatConfig.showFluidUnitInSlots = oldShowUnit;
+            NumberFormatConfig.useForgeFluidMillibuckets = oldMillibuckets;
+            Locale.setDefault(Locale.Category.FORMAT, oldLocale);
+        }
+    }
+
+    @Test
     void decimalPlacesOptions() {
         NumberFormatConfig.formatPattern = "SCIENTIFIC";
         NumberFormatUtil.postConfiguration();

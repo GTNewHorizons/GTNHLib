@@ -5,6 +5,7 @@ import static com.gtnewhorizon.gtnhlib.client.renderer.cel.api.util.NormI8.unpac
 import static com.gtnewhorizon.gtnhlib.client.renderer.cel.api.util.NormI8.unpackZ;
 import static com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.properties.ModelQuadFacing.DIRECTIONS;
 import static com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.properties.ModelQuadFacing.VALUES;
+import static com.gtnewhorizon.gtnhlib.compat.Mods.ANGELICA;
 import static java.lang.Float.intBitsToFloat;
 import static java.lang.Math.max;
 import static net.minecraftforge.client.IItemRenderer.ItemRenderType.ENTITY;
@@ -86,9 +87,12 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
         worldContext.set(wrappedContext, x, y, z, RAND);
         final int meta = wrappedContext.getBlockMetadata(x, y, z);
 
+        if (ANGELICA) AngelicaHelper.initAngelicaLighting(tesselator);
+
         final BakedModel model = ModelRegistry.getBakedModel(worldContext);
         int color = model.getColor(world, x, y, z, block, meta, RAND);
 
+        final int pass = ForgeHooksClient.getWorldRenderPass();
         var rendered = false;
         for (var dir : VALUES) {
             worldContext.quadFacing = dir;
@@ -110,7 +114,7 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
             // iterates over the quads and dumps em into the tesselator, nothing special
             rendered = true;
             for (final var quad : quads) {
-                if (quad.isTransparent() && ForgeHooksClient.getWorldRenderPass() == 0) continue;
+                if (quad.isTransparent() ? pass == 0 : pass == 1 && block.getRenderBlockPass() == 0) continue;
                 int quadColor = color;
 
                 // If true use tintIndex color
@@ -125,11 +129,26 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
                 final int lm = getLightMap(block, quad, quad.getLightFace(), world, x, y, z, renderer);
                 tesselator.setBrightness(lm);
 
-                final float shade = quad.hasDirectionalShading() ? diffuseLight(quad.getComputedFaceNormal()) : 1;
+                if (ANGELICA) {
+                    AngelicaHelper.quadAngelicaLighting(
+                            tesselator,
+                            quad.hasAmbientOcclusion(),
+                            !quad.hasDirectionalShading());
+                }
+
+                final float shade;
+                if (ANGELICA && quad.hasAmbientOcclusion()) {
+                    shade = 1;
+                } else {
+                    shade = quad.hasDirectionalShading() ? diffuseLight(quad.getComputedFaceNormal()) : 1;
+                }
+
                 tesselator.setColorOpaque_F(r * shade, g * shade, b * shade);
                 renderQuad(quad, x, y, z, tesselator, renderer.overrideBlockTexture);
             }
         }
+
+        if (ANGELICA) AngelicaHelper.resetAngelicaLighting(tesselator);
         worldContext.reset();
         return rendered;
     }
