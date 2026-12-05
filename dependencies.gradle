@@ -43,6 +43,10 @@ dependencies {
         exclude module:"GTNHLib"
     }
 
+        runtimeOnlyNonPublishable("com.github.GTNewHorizons:Dashboard:1.0.2:dev") {
+        exclude module:"GTNHLib"
+    }
+
     // Annotation things
     compileOnly("com.github.GTNewHorizons:Angelica:2.2.32:dev") { transitive = false }
     compileOnly('org.jetbrains:annotations:26.0.1')

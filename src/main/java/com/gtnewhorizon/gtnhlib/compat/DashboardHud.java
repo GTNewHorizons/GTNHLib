@@ -28,6 +28,8 @@ public final class DashboardHud {
     /** The title is drawn 10 text pixels above its spot and the subtitle 5 below, each at its own size. */
     private static final int TITLE_TOP = -10;
     private static final int SUBTITLE_TOP = 5;
+    private static final float ICON_SIZE = 16;
+    private static final float ICON_GAP = 4;
     private static final String SAMPLE_TITLE = "Title";
     private static final String SAMPLE_SUBTITLE = "Subtitle";
     private static final String SAMPLE_TEXT = "Text above the hotbar";
@@ -71,7 +73,10 @@ public final class DashboardHud {
         HudRegistry.endRender();
     }
 
-    /** As wide as the current title or subtitle, or the sample, and from the title's top to the subtitle's bottom. */
+    /**
+     * As wide as the current title or subtitle, or the sample, and from the title's top to the subtitle's bottom. A
+     * shown icon counts too, where it settles after its animation, so moving the title can not push it off screen.
+     */
     private static HudBounds getTitleBounds(int screenWidth, int screenHeight) {
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;
         float titleScale = getTitleScale();
@@ -82,6 +87,13 @@ public final class DashboardHud {
                         font.getStringWidth(getSubtitleText()) * subtitleScale));
         int top = Math.round(TITLE_TOP * titleScale);
         int bottom = Math.round((SUBTITLE_TOP + TEXT_HEIGHT) * subtitleScale);
+        if (TitleAPI.getIcon() != null && GTNHLibConfig.showTitleIcon) {
+            float iconSize = ICON_SIZE * getIconScale();
+            float iconTop = TITLE_TOP * titleScale - iconSize - ICON_GAP + getIconOffsetY();
+            width = Math.max(width, Math.round(iconSize));
+            top = Math.min(top, Math.round(iconTop));
+            bottom = Math.max(bottom, Math.round(iconTop + iconSize));
+        }
         return new HudBounds(
                 getTitleCenterX(screenWidth) - width / 2,
                 getTitleCenterY(screenHeight) + top,
@@ -96,6 +108,15 @@ public final class DashboardHud {
 
     private static float getSubtitleScale() {
         return TitleAPI.getSubtitleScale() > 0 ? TitleAPI.getSubtitleScale() : GTNHLibConfig.subtitleScale;
+    }
+
+    private static float getIconScale() {
+        return TitleAPI.getIconScale() > 0 ? TitleAPI.getIconScale() : GTNHLibConfig.titleIconScale;
+    }
+
+    private static int getIconOffsetY() {
+        int offset = TitleAPI.getIconOffsetY();
+        return offset != Integer.MIN_VALUE ? offset : GTNHLibConfig.titleIconOffsetY;
     }
 
     private static int getTitleCenterX(int screenWidth) {
