@@ -6,6 +6,9 @@ import net.minecraft.client.renderer.Tessellator;
 
 import org.lwjgl.opengl.GL11;
 
+import com.gtnewhorizon.gtnhlib.compat.DashboardHud;
+import com.gtnewhorizon.gtnhlib.compat.Mods;
+
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -135,7 +138,7 @@ public class TitleEffectSystem {
     private static void renderHyperspace(float t01, float build, float sustain, float climax, float ga) {
         float on = Math.min(1F, build * 2F + sustain) * (1F - climax);
         normalBlend();
-        drawQuad(0, 0, sw, sh, 0.01F, 0.03F, 0.12F, 0.4F * Math.min(1F, build + sustain) * (1F - climax * 0.6F) * ga);
+        drawScreenQuad(0.01F, 0.03F, 0.12F, 0.4F * Math.min(1F, build + sustain) * (1F - climax * 0.6F) * ga);
 
         additive();
         beginQuads();
@@ -164,7 +167,7 @@ public class TitleEffectSystem {
 
     private static void renderSingularity(float t01, float build, float sustain, float climax, float ga) {
         normalBlend();
-        drawQuad(0, 0, sw, sh, 0.02F, 0F, 0.04F, 0.6F * Math.min(1F, build + sustain) * (1F - climax * 0.5F) * ga);
+        drawScreenQuad(0.02F, 0F, 0.04F, 0.6F * Math.min(1F, build + sustain) * (1F - climax * 0.5F) * ga);
 
         // accretion: matter spirals INWARD through build + sustain
         float spin = t01 * 2F;
@@ -211,15 +214,7 @@ public class TitleEffectSystem {
     private static void renderWarp(float t01, float build, float sustain, float climax, float ga) {
         // darken to deep space so the stretching stars blaze
         normalBlend();
-        drawQuad(
-                0,
-                0,
-                sw,
-                sh,
-                0.01F,
-                0.02F,
-                0.08F,
-                0.62F * Math.min(1F, build * 1.5F + sustain) * (1F - climax * 0.4F) * ga);
+        drawScreenQuad(0.01F, 0.02F, 0.08F, 0.62F * Math.min(1F, build * 1.5F + sustain) * (1F - climax * 0.4F) * ga);
 
         additive();
         beginQuads();
@@ -240,7 +235,7 @@ public class TitleEffectSystem {
         float flash = bell(climax, 0.18F, 0.18F) * 0.45F * ga;
         if (flash > 0F) {
             additive();
-            drawQuad(0, 0, sw, sh, 0.85F, 0.92F, 1F, flash);
+            drawScreenQuad(0.85F, 0.92F, 1F, flash);
         }
         float ringP = ramp(climax, 0.05F, 0.5F);
         if (ringP > 0F && ringP < 1F) {
@@ -254,15 +249,7 @@ public class TitleEffectSystem {
     private static void renderLightspeed(float t01, float build, float sustain, float climax, float ga) {
         // deep space backdrop
         normalBlend();
-        drawQuad(
-                0,
-                0,
-                sw,
-                sh,
-                0F,
-                0.01F,
-                0.05F,
-                0.66F * Math.min(1F, build * 1.5F + sustain) * (1F - climax * 0.4F) * ga);
+        drawScreenQuad(0F, 0.01F, 0.05F, 0.66F * Math.min(1F, build * 1.5F + sustain) * (1F - climax * 0.4F) * ga);
 
         // stars sit as points during the charge, then SNAP into long streaks the instant it settles
         float snap = clamp01(sustain / 0.12F);
@@ -284,7 +271,7 @@ public class TitleEffectSystem {
         float flash = bell(sustain, 0.05F, 0.1F) * 0.5F * ga;
         if (flash > 0F) {
             additive();
-            drawQuad(0, 0, sw, sh, 1F, 1F, 1F, flash);
+            drawScreenQuad(1F, 1F, 1F, flash);
         }
     }
 
@@ -321,6 +308,16 @@ public class TitleEffectSystem {
         t.setColorRGBA_F(r, g, b, aOut);
         t.addVertex(oxx - px * hw, oyy - py * hw, 0);
         t.addVertex(oxx + px * hw, oyy + py * hw, 0);
+    }
+
+    /** Covers the whole screen, also while Dashboard moves or resizes the title around it. */
+    private static void drawScreenQuad(float r, float g, float b, float a) {
+        if (a <= 0F) return;
+        if (Mods.DASHBOARD) {
+            DashboardHud.drawUnmoved((int) sw, (int) sh, () -> drawQuad(0, 0, sw, sh, r, g, b, a));
+        } else {
+            drawQuad(0, 0, sw, sh, r, g, b, a);
+        }
     }
 
     private static void drawQuad(float x1, float y1, float x2, float y2, float r, float g, float b, float a) {
