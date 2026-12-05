@@ -1,5 +1,9 @@
 package com.gtnewhorizon.gtnhlib.compat;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Consumer;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.ScaledResolution;
@@ -42,9 +46,7 @@ public final class DashboardHud {
             "gtnhlib:above_hotbar_text",
             DashboardHud::getAboveHotbarBounds);
 
-    private static int reportedWidth;
-    private static int reportedHeight;
-    private static long reportedTime;
+    private static final Map<String, ReportedSize> reportedSizes = new HashMap<>();
 
     /** The particles, effects, icon, title and subtitle all move together. */
     private static final HudElement TITLE = new HudElement("gtnhlib:title", DashboardHud::getTitleBounds)
@@ -69,13 +71,15 @@ public final class DashboardHud {
     }
 
     /**
-     * For other mods drawing their own text at this spot: its size, centered on the spot, each frame it is drawn. The
-     * element grows to fit it, so moving it near the screen edge keeps the whole text on screen.
+     * For other mods drawing their own text at this spot: its size, centered on the spot, each frame it is drawn, under
+     * their mod id. The element grows to fit the widest one, so moving it near the screen edge keeps all of it on
+     * screen.
      */
-    public static void reportAboveHotbarSize(int width, int height) {
-        reportedWidth = width;
-        reportedHeight = height;
-        reportedTime = Minecraft.getSystemTime();
+    public static void reportAboveHotbarSize(String modId, int width, int height) {
+        ReportedSize size = reportedSizes.computeIfAbsent(modId, id -> new ReportedSize());
+        size.width = width;
+        size.height = height;
+        size.time = Minecraft.getSystemTime();
     }
 
     /** Fits the widest text shown at this spot, but never narrower than the hotbar. */
@@ -86,9 +90,11 @@ public final class DashboardHud {
         if (text != null) {
             width = Math.max(width, Minecraft.getMinecraft().fontRenderer.getStringWidth(text));
         }
-        if (Minecraft.getSystemTime() - reportedTime < REPORTED_SIZE_MILLIS) {
-            width = Math.max(width, reportedWidth);
-            height = Math.max(height, reportedHeight);
+        long now = Minecraft.getSystemTime();
+        reportedSizes.values().removeIf(size -> now - size.time >= REPORTED_SIZE_MILLIS);
+        for (ReportedSize size : reportedSizes.values()) {
+            width = Math.max(width, size.width);
+            height = Math.max(height, size.height);
         }
         int centerY = screenHeight - ABOVE_HOTBAR_TEXT_TOP + TEXT_HEIGHT / 2;
         return new HudBounds(screenWidth / 2 - width / 2, centerY - height / 2, width, height);
@@ -103,12 +109,16 @@ public final class DashboardHud {
         HudRegistry.endRender();
     }
 
-    /** Draws in screen space while the title's move is active, for title effects that cover the whole screen. */
-    public static void drawUnmoved(int screenWidth, int screenHeight, Runnable draw) {
+    /**
+     * Draws in screen space while the title's move is active, for title effects that cover the whole screen. Gets the
+     * current resolution, the same one the move uses.
+     */
+    public static void drawUnmoved(Consumer<ScaledResolution> draw) {
+        ScaledResolution resolution = HudRegistry.getResolution();
         GL11.glPushMatrix();
         try {
-            HudRegistry.undoTranslateToPosition(TITLE, screenWidth, screenHeight);
-            draw.run();
+            HudRegistry.undoTranslateToPosition(TITLE, resolution.getScaledWidth(), resolution.getScaledHeight());
+            draw.accept(resolution);
         } finally {
             GL11.glPopMatrix();
         }
@@ -206,9 +216,19 @@ public final class DashboardHud {
 
     private static void drawScaledString(String text, float x, float y, float scale) {
         GL11.glPushMatrix();
-        GL11.glTranslatef(x, y, 0);
-        GL11.glScalef(scale, scale, 1);
-        Minecraft.getMinecraft().fontRenderer.drawStringWithShadow(text, 0, 0, 0xFFFFFF);
-        GL11.glPopMatrix();
+        try {
+            GL11.glTranslatef(x, y, 0);
+            GL11.glScalef(scale, scale, 1);
+            Minecraft.getMinecraft().fontRenderer.drawStringWithShadow(text, 0, 0, 0xFFFFFF);
+        } finally {
+            GL11.glPopMatrix();
+        }
+    }
+
+    private static final class ReportedSize {
+
+        int width;
+        int height;
+        long time;
     }
 }

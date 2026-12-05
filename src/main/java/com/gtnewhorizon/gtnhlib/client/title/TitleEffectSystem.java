@@ -310,11 +310,29 @@ public class TitleEffectSystem {
         t.addVertex(oxx + px * hw, oyy + py * hw, 0);
     }
 
-    /** Covers the whole screen, also while Dashboard moves or resizes the title around it. */
+    /**
+     * Covers the whole screen, also while Dashboard moves or resizes the title around it. The shake is undone before
+     * Dashboard's move and added back on the quad, so it is not scaled with the title.
+     */
     private static void drawScreenQuad(float r, float g, float b, float a) {
         if (a <= 0F) return;
         if (Mods.DASHBOARD) {
-            DashboardHud.drawUnmoved((int) sw, (int) sh, () -> drawQuad(0, 0, sw, sh, r, g, b, a));
+            GL11.glPushMatrix();
+            try {
+                GL11.glTranslatef(-shakeX, -shakeY, 0F);
+                DashboardHud.drawUnmoved(
+                        resolution -> drawQuad(
+                                shakeX,
+                                shakeY,
+                                resolution.getScaledWidth() + shakeX,
+                                resolution.getScaledHeight() + shakeY,
+                                r,
+                                g,
+                                b,
+                                a));
+            } finally {
+                GL11.glPopMatrix();
+            }
         } else {
             drawQuad(0, 0, sw, sh, r, g, b, a);
         }

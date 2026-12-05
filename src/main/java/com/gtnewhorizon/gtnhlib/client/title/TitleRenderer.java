@@ -117,22 +117,28 @@ public class TitleRenderer {
                 }
 
                 GL11.glEnable(GL11.GL_DEPTH_TEST);
-                GL11.glPushMatrix();
-                GL11.glScalef(tScale, tScale, tScale);
-                String titleText = title.getFormattedText();
                 final FontRenderer fontrenderer = mc.fontRenderer;
-                int titleWidth = fontrenderer.getStringWidth(titleText);
-                fontrenderer.drawStringWithShadow(titleText, -titleWidth / 2, -10, color);
-                GL11.glPopMatrix();
+                GL11.glPushMatrix();
+                try {
+                    GL11.glScalef(tScale, tScale, tScale);
+                    String titleText = title.getFormattedText();
+                    int titleWidth = fontrenderer.getStringWidth(titleText);
+                    fontrenderer.drawStringWithShadow(titleText, -titleWidth / 2, -10, color);
+                } finally {
+                    GL11.glPopMatrix();
+                }
 
                 IChatComponent subtitle = TitleAPI.getSubtitle();
                 if (subtitle != null) {
                     GL11.glPushMatrix();
-                    GL11.glScalef(sScale, sScale, sScale);
-                    String subText = subtitle.getFormattedText();
-                    int subWidth = fontrenderer.getStringWidth(subText);
-                    fontrenderer.drawStringWithShadow(subText, -subWidth / 2, 5, color);
-                    GL11.glPopMatrix();
+                    try {
+                        GL11.glScalef(sScale, sScale, sScale);
+                        String subText = subtitle.getFormattedText();
+                        int subWidth = fontrenderer.getStringWidth(subText);
+                        fontrenderer.drawStringWithShadow(subText, -subWidth / 2, 5, color);
+                    } finally {
+                        GL11.glPopMatrix();
+                    }
                 }
             } finally {
                 GL11.glDisable(GL11.GL_BLEND);
