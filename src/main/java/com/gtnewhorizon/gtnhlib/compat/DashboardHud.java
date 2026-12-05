@@ -73,6 +73,17 @@ public final class DashboardHud {
         HudRegistry.endRender();
     }
 
+    /** Draws in screen space while the title's move is active, for title effects that cover the whole screen. */
+    public static void drawUnmoved(int screenWidth, int screenHeight, Runnable draw) {
+        GL11.glPushMatrix();
+        try {
+            HudRegistry.undoTranslateToPosition(TITLE, screenWidth, screenHeight);
+            draw.run();
+        } finally {
+            GL11.glPopMatrix();
+        }
+    }
+
     /**
      * As wide as the current title or subtitle, or the sample, and from the title's top to the subtitle's bottom. A
      * shown icon counts too, where it settles after its animation, so moving the title can not push it off screen.
