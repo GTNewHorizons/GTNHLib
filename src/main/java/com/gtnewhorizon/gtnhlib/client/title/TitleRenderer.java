@@ -92,54 +92,58 @@ public class TitleRenderer {
             mc.mcProfiler.endSection();
             return;
         }
-        TitleParticleSystem.render(partialTicks);
-        float t01 = total > 0 ? MathHelper.clamp_float((total - f) / (float) total, 0.0F, 1.0F) : 1.0F;
-        float fInEnd = total > 0 ? (float) fadeIn / (float) total : 0.0F;
-        float fOutStart = total > 0 ? (float) (fadeIn + stay) / (float) total : 1.0F;
-        TitleEffectSystem.render(t01, fInEnd, fOutStart, alpha / 255.0F);
+        try {
+            TitleParticleSystem.render(partialTicks);
+            float t01 = total > 0 ? MathHelper.clamp_float((total - f) / (float) total, 0.0F, 1.0F) : 1.0F;
+            float fInEnd = total > 0 ? (float) fadeIn / (float) total : 0.0F;
+            float fOutStart = total > 0 ? (float) (fadeIn + stay) / (float) total : 1.0F;
+            TitleEffectSystem.render(t01, fInEnd, fOutStart, alpha / 255.0F);
 
-        // the effect can shake + scale-punch the whole title block on a "jump"
-        float shakeX = TitleEffectSystem.getShakeX();
-        float shakeY = TitleEffectSystem.getShakeY();
-        float pulse = TitleEffectSystem.getScalePulse();
-        tScale *= pulse;
-        sScale *= pulse;
+            // the effect can shake + scale-punch the whole title block on a "jump"
+            float shakeX = TitleEffectSystem.getShakeX();
+            float shakeY = TitleEffectSystem.getShakeY();
+            float pulse = TitleEffectSystem.getScalePulse();
+            tScale *= pulse;
+            sScale *= pulse;
 
-        GL11.glPushMatrix();
-        GL11.glTranslatef((float) originX + shakeX, (float) originY + shakeY, 0.0F);
-        GL11.glEnable(GL11.GL_BLEND);
-
-        ItemStack icon = TitleAPI.getIcon();
-        if (icon != null && GTNHLibConfig.showTitleIcon) {
-            renderIcon(mc, icon, tScale, alpha, animQ);
-        }
-
-        GL11.glEnable(GL11.GL_DEPTH_TEST);
-        GL11.glPushMatrix();
-        GL11.glScalef(tScale, tScale, tScale);
-        String titleText = title.getFormattedText();
-        final FontRenderer fontrenderer = mc.fontRenderer;
-        int titleWidth = fontrenderer.getStringWidth(titleText);
-        fontrenderer.drawStringWithShadow(titleText, -titleWidth / 2, -10, color);
-        GL11.glPopMatrix();
-
-        IChatComponent subtitle = TitleAPI.getSubtitle();
-        if (subtitle != null) {
             GL11.glPushMatrix();
-            GL11.glScalef(sScale, sScale, sScale);
-            String subText = subtitle.getFormattedText();
-            int subWidth = fontrenderer.getStringWidth(subText);
-            fontrenderer.drawStringWithShadow(subText, -subWidth / 2, 5, color);
-            GL11.glPopMatrix();
-        }
+            try {
+                GL11.glTranslatef((float) originX + shakeX, (float) originY + shakeY, 0.0F);
+                GL11.glEnable(GL11.GL_BLEND);
 
-        GL11.glDisable(GL11.GL_BLEND);
-        GL11.glPopMatrix();
-        if (Mods.DASHBOARD) {
-            DashboardHud.endRender();
-        }
+                ItemStack icon = TitleAPI.getIcon();
+                if (icon != null && GTNHLibConfig.showTitleIcon) {
+                    renderIcon(mc, icon, tScale, alpha, animQ);
+                }
 
-        mc.mcProfiler.endSection();
+                GL11.glEnable(GL11.GL_DEPTH_TEST);
+                GL11.glPushMatrix();
+                GL11.glScalef(tScale, tScale, tScale);
+                String titleText = title.getFormattedText();
+                final FontRenderer fontrenderer = mc.fontRenderer;
+                int titleWidth = fontrenderer.getStringWidth(titleText);
+                fontrenderer.drawStringWithShadow(titleText, -titleWidth / 2, -10, color);
+                GL11.glPopMatrix();
+
+                IChatComponent subtitle = TitleAPI.getSubtitle();
+                if (subtitle != null) {
+                    GL11.glPushMatrix();
+                    GL11.glScalef(sScale, sScale, sScale);
+                    String subText = subtitle.getFormattedText();
+                    int subWidth = fontrenderer.getStringWidth(subText);
+                    fontrenderer.drawStringWithShadow(subText, -subWidth / 2, 5, color);
+                    GL11.glPopMatrix();
+                }
+            } finally {
+                GL11.glDisable(GL11.GL_BLEND);
+                GL11.glPopMatrix();
+            }
+        } finally {
+            if (Mods.DASHBOARD) {
+                DashboardHud.endRender();
+            }
+            mc.mcProfiler.endSection();
+        }
     }
 
     private static int resolveAnimation(int apiValue) {

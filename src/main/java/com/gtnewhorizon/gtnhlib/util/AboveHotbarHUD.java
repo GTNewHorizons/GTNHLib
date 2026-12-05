@@ -83,17 +83,18 @@ public class AboveHotbarHUD {
                 return;
             }
             GL11.glPushMatrix();
-            {
+            try {
                 GL11.glEnable(GL11.GL_BLEND);
                 GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
                 final int x = (event.resolution.getScaledWidth() - mc.fontRenderer.getStringWidth(displayText)) / 2;
                 final int y = event.resolution.getScaledHeight() - 70;
                 mc.fontRenderer.drawString(displayText, x, y, color, drawShadow);
+            } finally {
                 GL11.glDisable(GL11.GL_BLEND);
-            }
-            GL11.glPopMatrix();
-            if (Mods.DASHBOARD) {
-                DashboardHud.endRender();
+                GL11.glPopMatrix();
+                if (Mods.DASHBOARD) {
+                    DashboardHud.endRender();
+                }
             }
         }
     }
