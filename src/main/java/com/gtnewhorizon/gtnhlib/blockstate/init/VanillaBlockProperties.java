@@ -297,19 +297,9 @@ class VanillaBlockProperties {
 
         registerProperty(BlockSlab.class, new SlabTopProperty());
 
-        registerProperty(BlockStairs.class, DirectionBlockProperty.facing(0b11, dir -> switch (dir) {
-            case EAST -> 0;
-            case WEST -> 1;
-            case SOUTH -> 2;
-            case NORTH -> 3;
-            default -> 0;
-        }, meta -> switch (meta) {
-            case 0 -> EAST;
-            case 1 -> WEST;
-            case 2 -> SOUTH;
-            case 3 -> NORTH;
-            default -> NORTH;
-        }));
+        registerProperty(
+                BlockStairs.class,
+                DirectionBlockProperty.facing(0b11, StairsProperty::getStairMeta, StairsProperty::getStairFacing));
 
         registerProperty(BlockStairs.class, DirectionBlockProperty.facing(0b100, dir -> switch (dir) {
             case UP -> 0;
@@ -506,7 +496,7 @@ class VanillaBlockProperties {
             @Override
             public ForgeDirection getValue(IBlockAccess world, int x, int y, int z) {
                 int meta = world.getBlockMetadata(x, y, z);
-                if (meta == 8) {
+                if ((meta & 8) != 0) {
                     y--;
                     if (!(world.getBlock(x, y, z) instanceof BlockDoor)) return UNKNOWN;
                     meta = world.getBlockMetadata(x, y, z);
@@ -523,9 +513,9 @@ class VanillaBlockProperties {
             @Override
             public void setValue(World world, int x, int y, int z, ForgeDirection value) {
                 int meta = world.getBlockMetadata(x, y, z);
-                if (meta == 8) {
+                if ((meta & 8) != 0) {
                     y--;
-                    if (!(world.getBlock(x, y, z) instanceof BlockDoor)) return;
+                    if (!DoorHingeProperty.getOrPlaceLowerHalf(world, x, y, z)) return;
                     meta = world.getBlockMetadata(x, y, z);
                 }
 
@@ -559,7 +549,7 @@ class VanillaBlockProperties {
             @Override
             public Boolean getValue(IBlockAccess world, int x, int y, int z) {
                 int meta = world.getBlockMetadata(x, y, z);
-                if (meta == 8) {
+                if ((meta & 8) != 0) {
                     y--;
                     if (!(world.getBlock(x, y, z) instanceof BlockDoor)) return false;
                     meta = world.getBlockMetadata(x, y, z);
@@ -570,9 +560,9 @@ class VanillaBlockProperties {
             @Override
             public void setValue(World world, int x, int y, int z, Boolean value) {
                 int meta = world.getBlockMetadata(x, y, z);
-                if (meta == 8) {
+                if ((meta & 8) != 0) {
                     y--;
-                    if (!(world.getBlock(x, y, z) instanceof BlockDoor)) return;
+                    if (!DoorHingeProperty.getOrPlaceLowerHalf(world, x, y, z)) return;
                     meta = world.getBlockMetadata(x, y, z);
                 }
 
