@@ -21,6 +21,8 @@ import com.gtnewhorizon.gtnhlib.chat.customcomponents.ChatComponentFluid;
 import com.gtnewhorizon.gtnhlib.chat.customcomponents.ChatComponentFluidName;
 import com.gtnewhorizon.gtnhlib.chat.customcomponents.ChatComponentItemName;
 import com.gtnewhorizon.gtnhlib.chat.customcomponents.ChatComponentNumber;
+import com.gtnewhorizon.gtnhlib.chat.customcomponents.ChatComponentTimeAbsolute;
+import com.gtnewhorizon.gtnhlib.chat.customcomponents.ChatComponentTimeRelative;
 import com.gtnewhorizon.gtnhlib.commands.TitleCommand;
 import com.gtnewhorizon.gtnhlib.config.ConfigException;
 import com.gtnewhorizon.gtnhlib.config.ConfigurationManager;
@@ -102,6 +104,8 @@ public class CommonProxy {
         ChatComponentCustomRegistry.register(ChatComponentFluidName::new);
         ChatComponentCustomRegistry.register(ChatComponentItemName::new);
         ChatComponentCustomRegistry.register(ChatComponentBlockName::new);
+        ChatComponentCustomRegistry.register(ChatComponentTimeAbsolute::new);
+        ChatComponentCustomRegistry.register(ChatComponentTimeRelative::new);
 
         // Number formatting config registration. Primarily aimed at client side, but does exist on server side
         // as well, just in-case calls are made to number formatting.
