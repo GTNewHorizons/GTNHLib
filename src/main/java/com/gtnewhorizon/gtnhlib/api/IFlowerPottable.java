@@ -6,6 +6,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.IBlockAccess;
 
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+
 /**
  * Allow this block to be placed into vanilla Flower Pots. If your block is simple and all of its standard ItemBlock
  * textures will work in a flower pot, you don't need to override anything.
@@ -26,6 +29,7 @@ public interface IFlowerPottable {
     /**
      * Override standard flower pot rendering. Return true if rendering was overriden!
      */
+    @SideOnly(Side.CLIENT)
     default boolean renderFlowerPot(NBTTagCompound compound, IBlockAccess blockAccess, Block block, int x, int y, int z,
             RenderBlocks render) {
         return false;
