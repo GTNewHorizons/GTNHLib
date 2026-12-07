@@ -73,6 +73,7 @@ public enum Mixins implements IMixins {
                     .addRequiredMod(TargetMods.THAUMCRAFT)),
     CONFIG_ORDER(Side.CLIENT, "fml.MixinGuiConfig"),
     WORLD_DELETION_EVENT(Side.CLIENT, "MixinGuiSelectWorld"),
+    WORLD_JOIN_LEAVE_EVENTS(Side.CLIENT, "MixinMinecraft_WorldJoinLeaveEvents"),
     WORLD_LOAD_WARNING(new MixinBuilder("Accessors for the world conversion warning screen system")
             .addCommonMixins("AccessorGuiNotification", "AccessorStartupQuery").setPhase(Phase.EARLY)),
     MODDED_FLOWERS_IN_FLOWER_POT(new MixinBuilder().addCommonMixins("MixinBlockFlowerPot", "MixinTileEntityFlowerPot")
