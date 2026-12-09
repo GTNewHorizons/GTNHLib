@@ -6,6 +6,9 @@ import net.minecraftforge.common.MinecraftForge;
 
 import org.lwjgl.opengl.GL11;
 
+import com.gtnewhorizon.gtnhlib.compat.DashboardHud;
+import com.gtnewhorizon.gtnhlib.compat.Mods;
+
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -41,6 +44,10 @@ public class AboveHotbarHUD {
         FMLCommonHandler.instance().bus().register(instance);
     }
 
+    public static String getShownText() {
+        return ticks >= 0 ? displayText : null;
+    }
+
     @SuppressWarnings("unused")
     @SubscribeEvent
     public void updateTicks(TickEvent.ClientTickEvent event) {
@@ -72,16 +79,23 @@ public class AboveHotbarHUD {
             color = (alpha << 24);
         }
         if (alpha > 0) {
+            if (Mods.DASHBOARD && !DashboardHud.beginAboveHotbarText(event.resolution)) {
+                return;
+            }
             GL11.glPushMatrix();
-            {
+            try {
                 GL11.glEnable(GL11.GL_BLEND);
                 GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
                 final int x = (event.resolution.getScaledWidth() - mc.fontRenderer.getStringWidth(displayText)) / 2;
                 final int y = event.resolution.getScaledHeight() - 70;
                 mc.fontRenderer.drawString(displayText, x, y, color, drawShadow);
+            } finally {
                 GL11.glDisable(GL11.GL_BLEND);
+                GL11.glPopMatrix();
+                if (Mods.DASHBOARD) {
+                    DashboardHud.endRender();
+                }
             }
-            GL11.glPopMatrix();
         }
     }
 }

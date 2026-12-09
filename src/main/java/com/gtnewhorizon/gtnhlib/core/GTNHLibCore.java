@@ -74,7 +74,7 @@ public class GTNHLibCore implements IFMLLoadingPlugin, IEarlyMixinLoader {
             cleF.setAccessible(true);
             @SuppressWarnings("unchecked")
             Set<String> cle = (Set<String>) cleF.get(Launch.classLoader);
-            // for Brigadier
+            // for Brigadier and DFU
             cle.remove("com.mojang.");
             // Keep the dedicated server GUI log appender on the parent/system classloader.
             // Otherwise Log4j and the server GUI may use different QueueLogAppender copies,

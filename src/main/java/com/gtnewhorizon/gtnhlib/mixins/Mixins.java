@@ -20,6 +20,7 @@ public enum Mixins implements IMixins {
     BACKPORT_SERVER_TICKING(Side.COMMON, "MixinMinecraftServer"),
     GAME_RULES_API(Side.COMMON, "MixinGameRules"),
     BRIGADIER(Side.COMMON, "MixinCommandHandler", "MixinCommandHelp"),
+    CLIMBABLE_BLOCK(Side.COMMON, "MixinForgeHooks_ClimbableBlock"),
     FONT_RENDERER(new MixinBuilder("Font rendering replacements").addClientMixins("MixinFontRenderer")
             .setPhase(Phase.EARLY).setApplyIf(() -> GTNHLibConfig.enableFontRendererMixin)),
     BLOCK_PROPERTIES_ACCESSORS(Side.COMMON, "MixinTileEntitySkull"),
@@ -57,9 +58,14 @@ public enum Mixins implements IMixins {
             .setApplyIf(() -> GTNHLibConfig.enableTranslucentItemRenders)),
     CUSTOM_CHAT_COMPONENT_REGISTRATION(new MixinBuilder("Custom chat component registration")
             .addCommonMixins("MixinIChatComponentSerializer").setPhase(Phase.EARLY)),
+    ITEM_CHAT_TOOLTIP(Side.CLIENT, "MixinGuiChat_ItemTooltip"),
+    ITEM_CHAT_COMPONENT(new MixinBuilder("Localize item names in chat components on the client")
+            .addCommonMixins("MixinItemStack_GetChatComponent").setPhase(Phase.EARLY)
+            .setApplyIf(() -> GTNHLibConfig.enableLocalizedItemChatComponents)),
     MULTI_RELEASE_JAR_FILTER(new MixinBuilder("Skip multi-release JAR entries in mod discovery")
             .addCommonMixins("fml.MixinJarDiscoverer").setPhase(Phase.EARLY).addExcludedMod(TargetMods.LWJGL3IFY)),
     PICK_BLOCK_TRAP(Side.CLIENT, "MixinMinecraft_PickBlockTrap"),
+    OUTLINE_SHAPE_RAY_TRACE(Side.COMMON, "MixinBlock_OutlineShapeRayTrace"),
 
     ENHANCED_INFUSION_RECIPE(new MixinBuilder(
             "Allow Thaumcraft Infusion Recipes to transform items instead of consuming them in an EnhancedInfusionRecipe")
@@ -69,9 +75,9 @@ public enum Mixins implements IMixins {
     WORLD_DELETION_EVENT(Side.CLIENT, "MixinGuiSelectWorld"),
     WORLD_LOAD_WARNING(new MixinBuilder("Accessors for the world conversion warning screen system")
             .addCommonMixins("AccessorGuiNotification", "AccessorStartupQuery").setPhase(Phase.EARLY)),
-    MODDED_FLOWERS_IN_FLOWER_POT(new MixinBuilder()
-            .addCommonMixins("MixinBlockFlowerPot", "MixinTileEntityFlowerPot", "MixinRenderBlocks_FlowerPot")
-            .setApplyIf(() -> GTNHLibConfig.enableMoreFlowerPottage).setPhase(Phase.EARLY)),
+    MODDED_FLOWERS_IN_FLOWER_POT(new MixinBuilder().addCommonMixins("MixinBlockFlowerPot", "MixinTileEntityFlowerPot")
+            .addClientMixins("MixinRenderBlocks_FlowerPot").setApplyIf(() -> GTNHLibConfig.enableMoreFlowerPottage)
+            .setPhase(Phase.EARLY)),
     BIOMES_O_PLENTY_FLOWER_POT(new MixinBuilder("Implement IFlowerPottable on BoP blocks")
             .setApplyIf(() -> GTNHLibConfig.enableMoreFlowerPottage).setPhase(Phase.LATE)
             .addCommonMixins(
@@ -81,6 +87,11 @@ public enum Mixins implements IMixins {
                     "flowerpotcompat.MixinBOPFlower2",
                     "flowerpotcompat.MixinBOPPlant",
                     "flowerpotcompat.MixinBOPMushroom")
+            .addClientMixins(
+                    "flowerpotcompat.MixinBOPFlower_Render",
+                    "flowerpotcompat.MixinBOPFlower2_Render",
+                    "flowerpotcompat.MixinBOPPlant_Render",
+                    "flowerpotcompat.MixinBOPMushroom_Render")
             .addRequiredMod(TargetMods.BIOMES_O_PLENTY)),
     //
     ;

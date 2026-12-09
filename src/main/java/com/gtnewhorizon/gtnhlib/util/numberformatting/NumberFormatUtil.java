@@ -142,6 +142,7 @@ public final class NumberFormatUtil {
     /* ========================= Fluids ========================= */
 
     public static String getFluidUnit() {
+        if (debugFluidUnit) return "X";
         return useForgeFluidMillibuckets ? "mB" : "L";
     }
 
@@ -163,6 +164,22 @@ public final class NumberFormatUtil {
 
     public static String formatFluid(FluidStack stack) {
         return formatFluid(stack.amount);
+    }
+
+    private static final CompactOptions FLUID_SLOT_OPTIONS = new CompactOptions().setCompactThreshold(10_000)
+            .setDecimalPlaces(1).setRoundingMode(RoundingMode.DOWN);
+
+    /**
+     * The fluid amount drawn over a slot, for every mod to share so they all look the same. Exact up to 9,999, then
+     * compact (12.3K, 999.9K, 1.5M). It never rounds up, so the text always fits a 16px slot at half scale.
+     * <p>
+     * No unit by default, since 1 L is 1 mB and the unit mostly just overflows the slot. Players can turn it back on
+     * with {@link NumberFormatConfig#showFluidUnitInSlots}. Tooltips and other text should use
+     * {@link #formatFluid(Number)} instead, which always has the unit.
+     */
+    public static String formatFluidSlotAmount(Number value) {
+        String amount = formatNumberCompact(value, FLUID_SLOT_OPTIONS);
+        return showFluidUnitInSlots ? amount + getFluidUnit() : amount;
     }
 
     /* ========================= Energy ========================= */
