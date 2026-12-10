@@ -15,6 +15,10 @@ public class FontRendering {
     private static final int SECTION_X_PAYLOAD = 12;
     private static final int SECTION_X_LENGTH = SECTION_X_PAYLOAD + 2;
 
+    private static final String VANILLA_FORMAT_CODES = "0123456789abcdefklmnor";
+    private static final int[] VANILLA_COLORS = { 0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00,
+            0xAAAAAA, 0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF };
+
     @Setter
     private static Function<String, String> textPreprocessor = null;
 
@@ -44,6 +48,69 @@ public class FontRendering {
         default boolean hexColorResetsStyles() {
             return false;
         }
+
+        /**
+         * Whether the renderer draws the format code that follows a {@code §}, like {@code x} for hex colors or
+         * {@code g} for gradients. The default is vanilla's codes only. Evaluated per call, so implementations may
+         * return a live value tied to configuration state.
+         */
+        default boolean supportsFormatCode(char code) {
+            return isVanillaFormatCode(code);
+        }
+    }
+
+    /**
+     * Whether the font renderer draws this format code, the character after a {@code §}. Without a preprocessor that
+     * says otherwise, only vanilla's codes: colors 0-9 and a-f, styles k-o, and r.
+     */
+    public static boolean supportsFormatCode(char code) {
+        return textPreprocessor instanceof TextPreprocessor
+                ? ((TextPreprocessor) textPreprocessor).supportsFormatCode(code)
+                : isVanillaFormatCode(code);
+    }
+
+    /** Whether vanilla's font renderer draws this format code. */
+    public static boolean isVanillaFormatCode(char code) {
+        return VANILLA_FORMAT_CODES.indexOf(Character.toLowerCase(code)) >= 0;
+    }
+
+    /** The {@code §x} hex color code for an RGB color, like {@code §x§f§f§8§8§0§0} for 0xFF8800. */
+    public static String hexColorCode(int rgb) {
+        StringBuilder code = new StringBuilder(SECTION_X_LENGTH).append(FORMATTING_CHAR).append('x');
+        for (int shift = 20; shift >= 0; shift -= 4) {
+            code.append(FORMATTING_CHAR).append(Character.forDigit((rgb >> shift) & 0xF, 16));
+        }
+        return code.toString();
+    }
+
+    /** The {@code §g} gradient code, fading the text after it from one RGB color to the other. */
+    public static String gradientCode(int fromRgb, int toRgb) {
+        return FORMATTING_CHAR + "g" + hexColorCode(fromRgb) + hexColorCode(toRgb);
+    }
+
+    /**
+     * The vanilla color closest to an RGB color, as its format code (0-9 or a-f), like {@code 6} (gold) for 0xFF8800.
+     * For when {@link #supportsFormatCode(char)} says hex colors are not drawn.
+     */
+    public static char closestVanillaColor(int rgb) {
+        int red = (rgb >> 16) & 0xFF;
+        int green = (rgb >> 8) & 0xFF;
+        int blue = rgb & 0xFF;
+        int closest = 0;
+        int closestDistance = Integer.MAX_VALUE;
+        for (int index = 0; index < 16; index++) {
+            int vanilla = VANILLA_COLORS[index];
+            int redDifference = red - ((vanilla >> 16) & 0xFF);
+            int greenDifference = green - ((vanilla >> 8) & 0xFF);
+            int blueDifference = blue - (vanilla & 0xFF);
+            int distance = redDifference * redDifference + greenDifference * greenDifference
+                    + blueDifference * blueDifference;
+            if (distance < closestDistance) {
+                closest = index;
+                closestDistance = distance;
+            }
+        }
+        return Character.forDigit(closest, 16);
     }
 
     private static boolean preprocessorHandlesAmpCodes() {
