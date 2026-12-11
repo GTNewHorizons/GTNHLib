@@ -58,6 +58,7 @@ public enum Mixins implements IMixins {
             .setApplyIf(() -> GTNHLibConfig.enableTranslucentItemRenders)),
     CUSTOM_CHAT_COMPONENT_REGISTRATION(new MixinBuilder("Custom chat component registration")
             .addCommonMixins("MixinIChatComponentSerializer").setPhase(Phase.EARLY)),
+    ITEM_CHAT_TOOLTIP(Side.CLIENT, "MixinGuiChat_ItemTooltip"),
     ITEM_CHAT_COMPONENT(new MixinBuilder("Localize item names in chat components on the client")
             .addCommonMixins("MixinItemStack_GetChatComponent").setPhase(Phase.EARLY)
             .setApplyIf(() -> GTNHLibConfig.enableLocalizedItemChatComponents)),
@@ -74,9 +75,9 @@ public enum Mixins implements IMixins {
     WORLD_DELETION_EVENT(Side.CLIENT, "MixinGuiSelectWorld"),
     WORLD_LOAD_WARNING(new MixinBuilder("Accessors for the world conversion warning screen system")
             .addCommonMixins("AccessorGuiNotification", "AccessorStartupQuery").setPhase(Phase.EARLY)),
-    MODDED_FLOWERS_IN_FLOWER_POT(new MixinBuilder()
-            .addCommonMixins("MixinBlockFlowerPot", "MixinTileEntityFlowerPot", "MixinRenderBlocks_FlowerPot")
-            .setApplyIf(() -> GTNHLibConfig.enableMoreFlowerPottage).setPhase(Phase.EARLY)),
+    MODDED_FLOWERS_IN_FLOWER_POT(new MixinBuilder().addCommonMixins("MixinBlockFlowerPot", "MixinTileEntityFlowerPot")
+            .addClientMixins("MixinRenderBlocks_FlowerPot").setApplyIf(() -> GTNHLibConfig.enableMoreFlowerPottage)
+            .setPhase(Phase.EARLY)),
     BIOMES_O_PLENTY_FLOWER_POT(new MixinBuilder("Implement IFlowerPottable on BoP blocks")
             .setApplyIf(() -> GTNHLibConfig.enableMoreFlowerPottage).setPhase(Phase.LATE)
             .addCommonMixins(
@@ -86,6 +87,11 @@ public enum Mixins implements IMixins {
                     "flowerpotcompat.MixinBOPFlower2",
                     "flowerpotcompat.MixinBOPPlant",
                     "flowerpotcompat.MixinBOPMushroom")
+            .addClientMixins(
+                    "flowerpotcompat.MixinBOPFlower_Render",
+                    "flowerpotcompat.MixinBOPFlower2_Render",
+                    "flowerpotcompat.MixinBOPPlant_Render",
+                    "flowerpotcompat.MixinBOPMushroom_Render")
             .addRequiredMod(TargetMods.BIOMES_O_PLENTY)),
     TRANSFORMATION_MINECRAFT_ENTITY_ACCESSOR(
             new MixinBuilder().setPhase(Phase.EARLY).addCommonMixins("transformation.AccessorEntity")),
