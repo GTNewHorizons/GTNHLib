@@ -11,6 +11,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+import javax.annotation.Nonnull;
+
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.MinecraftForge;
@@ -55,7 +57,7 @@ public class TeamManager {
      * guarantees a non-null team!
      */
     @Nullable
-    public static Team getTeamByPlayer(UUID playerUuid) {
+    public static Team getTeamByPlayer(@Nonnull UUID playerUuid) {
         Team foundTeam = PLAYER_TEAM_CACHE.get(playerUuid);
         if (foundTeam != null && foundTeam.isMember(playerUuid) && TEAM_MAP.containsKey(foundTeam.getTeamId())) {
             return foundTeam;
