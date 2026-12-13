@@ -152,8 +152,7 @@ class PalettizedArrayCodecTest {
         private static PalettizedArray<Integer> writeAndReadPacket(PalettizedArray<Integer> array, int size,
                 ByteOrder order) {
             ByteBuffer buffer = ByteBuffer
-                    .allocate(PalettizedArrayCodec.countMaxPacketBytes(size, MAX_PLAIN_VALUE_BYTES))
-                    .order(order);
+                    .allocate(PalettizedArrayCodec.countMaxPacketBytes(size, MAX_PLAIN_VALUE_BYTES)).order(order);
             PalettizedArrayCodec.writePacket(array, buffer);
             int position = buffer.position();
             buffer.flip();
