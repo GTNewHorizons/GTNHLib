@@ -16,6 +16,9 @@ import com.google.gson.JsonParser;
 final class PackMcmetaReader {
 
     private static final String UPDATE_CHECK_KEY = "gtnh_resource_pack_update_checker";
+    /** @deprecated Old name, still read so existing packs keep working. Use {@link #UPDATE_CHECK_KEY} */
+    @Deprecated
+    private static final String LEGACY_UPDATE_CHECK_KEY = "gtnh_resource_pack_updater";
     private static final String SOURCE_TYPE_GITHUB = "github_releases";
     private static final String[] INPUT_STREAM_METHODS = { "getInputStreamByName", "func_110591_a" };
 
@@ -32,10 +35,11 @@ final class PackMcmetaReader {
                 return Optional.empty();
             }
             JsonObject root = rootElement.getAsJsonObject();
-            if (!root.has(UPDATE_CHECK_KEY) || !root.get(UPDATE_CHECK_KEY).isJsonObject()) {
+            String key = root.has(UPDATE_CHECK_KEY) ? UPDATE_CHECK_KEY : LEGACY_UPDATE_CHECK_KEY;
+            if (!root.has(key) || !root.get(key).isJsonObject()) {
                 return Optional.empty();
             }
-            JsonObject updateCheck = root.getAsJsonObject(UPDATE_CHECK_KEY);
+            JsonObject updateCheck = root.getAsJsonObject(key);
             int schema = readRequiredInt(updateCheck, "schema", pack.getPackName());
             if (schema != 1) {
                 ResourcePackUpdateCheckerLog
