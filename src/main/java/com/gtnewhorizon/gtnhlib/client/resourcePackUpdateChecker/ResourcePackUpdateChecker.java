@@ -138,7 +138,10 @@ public final class ResourcePackUpdateChecker {
         String targetVersion = "unknown".equals(playerVersion) ? firstOrUnknown(installedVersions) : playerVersion;
         if (!"unknown".equals(playerVersion) && !GameVersion.listMatches(installedVersions, playerVersion)
                 && mismatchNotified.add(meta.packName)) {
-            ChatNotifier.sendVersionMismatch(meta.packName, installedVersions, GameVersion.displayName(playerVersion));
+            ChatNotifier.sendVersionMismatch(
+                    meta.packName,
+                    GameVersion.displayList(installedVersions),
+                    GameVersion.displayName(playerVersion));
         }
         Optional<ReleaseMatch> match = getNewestRelease(meta, targetVersion, cache, result);
         if (!match.isPresent()) {
@@ -271,6 +274,10 @@ public final class ResourcePackUpdateChecker {
 
     public static String getPlayerVersionDisplayName() {
         return GameVersion.displayName(detectPlayerVersion());
+    }
+
+    public static String getGameVersionsDisplayName(String packGameVersion) {
+        return GameVersion.displayList(packGameVersion);
     }
 
     public static List<PackSummary> getVersionMismatchedPacks() {

@@ -123,7 +123,7 @@ public class CommandResourcePack extends GTNHClientCommand {
                         StatCollector.translateToLocalFormatted(
                                 "gtnhlib.chat.rpupdatechecker.line_mismatch",
                                 pack.updateCheckPackName,
-                                pack.packGameVersion,
+                                ResourcePackUpdateChecker.getGameVersionsDisplayName(pack.packGameVersion),
                                 playerVersion));
             }
         }

@@ -75,6 +75,14 @@ final class GameVersion {
         return false;
     }
 
+    static String displayList(String field) {
+        List<String> shown = new ArrayList<>();
+        for (String entry : parseList(field)) {
+            shown.add(DAILY_ENTRY.matcher(entry).matches() ? "Daily " + entry.substring(1) : entry);
+        }
+        return String.join(", ", shown);
+    }
+
     static String displayName(String version) {
         String line = null;
         String daily = null;
