@@ -1,5 +1,7 @@
 package com.gtnewhorizon.gtnhlib.commands;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -52,7 +54,7 @@ public class CommandResourcePack extends GTNHClientCommand {
                                 "/resourcepack info <packName>"));
                 return;
             }
-            printInfo(args[1]);
+            printInfo(String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
             return;
         }
         printHelp();
@@ -130,15 +132,19 @@ public class CommandResourcePack extends GTNHClientCommand {
     private void printInfo(String query) {
         String needle = query.toLowerCase(Locale.ENGLISH);
         List<ResourcePackUpdateChecker.PackSummary> packs = ResourcePackUpdateChecker.getActivePackSummaries();
-        List<ResourcePackUpdateChecker.PackSummary> matches = new java.util.ArrayList<>();
+        List<ResourcePackUpdateChecker.PackSummary> exactMatches = new ArrayList<>();
+        List<ResourcePackUpdateChecker.PackSummary> partialMatches = new ArrayList<>();
         for (ResourcePackUpdateChecker.PackSummary pack : packs) {
             String display = pack.packDisplayName.toLowerCase(Locale.ENGLISH);
             String updateCheckName = pack.updateCheckPackName == null ? ""
                     : pack.updateCheckPackName.toLowerCase(Locale.ENGLISH);
-            if (display.contains(needle) || updateCheckName.contains(needle)) {
-                matches.add(pack);
+            if (display.equals(needle) || updateCheckName.equals(needle)) {
+                exactMatches.add(pack);
+            } else if (display.contains(needle) || updateCheckName.contains(needle)) {
+                partialMatches.add(pack);
             }
         }
+        List<ResourcePackUpdateChecker.PackSummary> matches = exactMatches.isEmpty() ? partialMatches : exactMatches;
         if (matches.isEmpty()) {
             addChatMessage(
                     StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdatechecker.info.not_found", query));
@@ -192,6 +198,18 @@ public class CommandResourcePack extends GTNHClientCommand {
         if (args.length == 2 && "updateCheck".equalsIgnoreCase(args[0])) {
             return getListOfStringsMatchingLastWord(args, "force");
         }
+        if (args.length == 2 && "info".equalsIgnoreCase(args[0])) {
+            return getListOfStringsMatchingLastWord(args, getActivePackNames());
+        }
         return null;
+    }
+
+    private static String[] getActivePackNames() {
+        List<ResourcePackUpdateChecker.PackSummary> packs = ResourcePackUpdateChecker.getActivePackSummaries();
+        String[] names = new String[packs.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = packs.get(i).packDisplayName;
+        }
+        return names;
     }
 }
