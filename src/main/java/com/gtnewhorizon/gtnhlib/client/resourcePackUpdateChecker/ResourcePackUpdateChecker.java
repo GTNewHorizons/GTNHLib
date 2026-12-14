@@ -268,6 +268,24 @@ public final class ResourcePackUpdateChecker {
         return summaries;
     }
 
+    public static String getPlayerVersionDisplayName() {
+        return GameVersion.displayName(detectPlayerVersion());
+    }
+
+    public static List<PackSummary> getVersionMismatchedPacks() {
+        String playerVersion = detectPlayerVersion();
+        List<PackSummary> mismatched = new ArrayList<>();
+        if ("unknown".equals(playerVersion)) {
+            return mismatched;
+        }
+        for (PackSummary pack : getActivePackSummaries()) {
+            if (pack.hasUpdateCheck && !GameVersion.listMatches(pack.packGameVersion, playerVersion)) {
+                mismatched.add(pack);
+            }
+        }
+        return mismatched;
+    }
+
     public static StatusSnapshot getStatusSnapshot() {
         long now = System.currentTimeMillis();
         long failureRemaining = Math.max(0L, (lastFailureMillis + FAILURE_COOLDOWN_MILLIS) - now);

@@ -113,6 +113,18 @@ public class CommandResourcePack extends GTNHClientCommand {
                             "gtnhlib.chat.rpupdatechecker.status.cooldown_manual",
                             formatSecondsRemaining(status.manualCooldownRemainingMillis)));
         }
+        List<ResourcePackUpdateChecker.PackSummary> mismatched = ResourcePackUpdateChecker.getVersionMismatchedPacks();
+        if (!mismatched.isEmpty()) {
+            String playerVersion = ResourcePackUpdateChecker.getPlayerVersionDisplayName();
+            for (ResourcePackUpdateChecker.PackSummary pack : mismatched) {
+                addChatMessage(
+                        StatCollector.translateToLocalFormatted(
+                                "gtnhlib.chat.rpupdatechecker.line_mismatch",
+                                pack.updateCheckPackName,
+                                pack.packGameVersion,
+                                playerVersion));
+            }
+        }
     }
 
     private void printInfo(String query) {
