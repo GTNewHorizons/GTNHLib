@@ -15,7 +15,7 @@ import com.google.gson.JsonParser;
 
 final class PackMcmetaReader {
 
-    private static final String UPDATE_CHECK_KEY = "gtnh_resource_pack_updater";
+    private static final String UPDATE_CHECK_KEY = "gtnh_resource_pack_update_checker";
     private static final String SOURCE_TYPE_GITHUB = "github_releases";
     private static final String[] INPUT_STREAM_METHODS = { "getInputStreamByName", "func_110591_a" };
 

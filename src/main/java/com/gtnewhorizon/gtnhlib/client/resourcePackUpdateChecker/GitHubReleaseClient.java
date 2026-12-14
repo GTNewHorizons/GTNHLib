@@ -21,7 +21,7 @@ final class GitHubReleaseClient {
 
     private static final String USER_AGENT = "GTNHLib-RPUpdateChecker";
     private static final int TIMEOUT_MS = 10_000;
-    private static final String ASSET_NAME = "gtnh-pack-update.json";
+    private static final String ASSET_NAME = "gtnh_resource_pack_update_checker.json";
 
     private GitHubReleaseClient() {}
 
