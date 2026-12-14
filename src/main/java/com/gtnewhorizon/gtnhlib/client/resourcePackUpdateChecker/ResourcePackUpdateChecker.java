@@ -16,6 +16,7 @@ import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.client.resources.ResourcePackRepository;
 
 import com.gtnewhorizon.gtnhlib.GTNHLibConfig;
+import com.gtnewhorizon.gtnhlib.core.GTNHLibCore;
 
 public final class ResourcePackUpdateChecker {
 
@@ -38,6 +39,10 @@ public final class ResourcePackUpdateChecker {
         hasRunThisSession = true;
         if (!GTNHLibConfig.enableResourcePackUpdateCheck) {
             ResourcePackUpdateCheckerLog.debug("Auto-check skipped (disabled in config)");
+            return;
+        }
+        if (!GTNHLibCore.isObf() && !GTNHLibConfig.enableResourcePackUpdateCheckInDev) {
+            ResourcePackUpdateCheckerLog.debug("Auto-check skipped (development environment)");
             return;
         }
         runCheckAsync(false, false);
