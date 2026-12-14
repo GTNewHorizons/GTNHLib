@@ -25,7 +25,7 @@ final class GitHubReleaseClient {
 
     private GitHubReleaseClient() {}
 
-    static Optional<ReleaseMatch> findNewestCompatibleRelease(String owner, String repo, String targetLine)
+    static Optional<ReleaseMatch> findNewestCompatibleRelease(String owner, String repo, String targetVersion)
             throws IOException {
         List<ReleaseInfo> releases = fetchReleases(owner, repo);
         for (ReleaseInfo release : releases) {
@@ -37,9 +37,13 @@ final class GitHubReleaseClient {
             if (meta == null) {
                 continue;
             }
-            if (matchesLine(meta.packGameVersion, targetLine)) {
-                ResourcePackUpdateCheckerLog
-                        .debug("Found compatible release {} for {}/{} ({})", release.htmlUrl, owner, repo, targetLine);
+            if (GameVersion.listMatches(meta.packGameVersion, targetVersion)) {
+                ResourcePackUpdateCheckerLog.debug(
+                        "Found compatible release {} for {}/{} ({})",
+                        release.htmlUrl,
+                        owner,
+                        repo,
+                        targetVersion);
                 return Optional.of(new ReleaseMatch(meta.packVersion, release.htmlUrl));
             }
         }
@@ -195,19 +199,6 @@ final class GitHubReleaseClient {
             return -1;
         }
         return b.compareTo(a);
-    }
-
-    private static boolean matchesLine(String field, String targetLine) {
-        if (field == null || targetLine == null) {
-            return false;
-        }
-        for (String part : field.split(";")) {
-            String trimmed = part.trim();
-            if (!trimmed.isEmpty() && trimmed.equals(targetLine)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     static final class LatestReleasePair {

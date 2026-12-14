@@ -34,12 +34,12 @@ final class ChatNotifier {
         });
     }
 
-    static void sendLineMismatch(String packName, String installedLine, String playerLine) {
+    static void sendVersionMismatch(String packName, String installedVersions, String playerVersion) {
         String message = StatCollector.translateToLocalFormatted(
                 "gtnhlib.chat.rpupdatechecker.line_mismatch",
                 packName,
-                installedLine,
-                playerLine);
+                installedVersions,
+                playerVersion);
         ResourcePackUpdateCheckerEventHandler.enqueue(
                 () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
     }

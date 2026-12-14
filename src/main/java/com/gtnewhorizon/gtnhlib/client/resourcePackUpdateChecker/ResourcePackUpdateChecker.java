@@ -8,8 +8,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.IResourcePack;
@@ -22,7 +20,6 @@ public final class ResourcePackUpdateChecker {
 
     private static final long FAILURE_COOLDOWN_MILLIS = 30L * 60L * 1000L;
     private static final long MANUAL_COOLDOWN_MILLIS = 30L * 1000L;
-    private static final Pattern VERSION_PATTERN = Pattern.compile("(\\d+\\.\\d+)");
     private static boolean hasRunThisSession = false;
     private static long lastFailureMillis = 0L;
     private static long lastManualMillis = 0L;
@@ -74,24 +71,24 @@ public final class ResourcePackUpdateChecker {
             checkInProgress.set(false);
             return;
         }
-        String playerLine = getPlayerLineNormalized();
+        String playerVersion = detectPlayerVersion();
         List<IResourcePack> packs = getEnabledPacks();
         if (isManual) {
             ChatNotifier.sendChecking();
         }
-        Thread worker = new Thread(() -> runCheckWorker(packs, playerLine, isManual), "GTNHLib-RPUpdateChecker");
+        Thread worker = new Thread(() -> runCheckWorker(packs, playerVersion, isManual), "GTNHLib-RPUpdateChecker");
         worker.setDaemon(true);
         worker.start();
     }
 
-    private static void runCheckWorker(List<IResourcePack> packs, String playerLine, boolean isManual) {
+    private static void runCheckWorker(List<IResourcePack> packs, String playerVersion, boolean isManual) {
         try {
-            ResourcePackUpdateCheckerLog.debug("Starting update check (player line: {})", playerLine);
+            ResourcePackUpdateCheckerLog.debug("Starting update check (player version: {})", playerVersion);
             CheckResult result = new CheckResult();
             List<UpdateCheckMeta> metas = scanEnabledPacks(packs, result);
             Map<RepoKey, Optional<ReleaseMatch>> releaseCache = new HashMap<>();
             for (UpdateCheckMeta meta : metas) {
-                checkOnePack(meta, playerLine, releaseCache, result);
+                checkOnePack(meta, playerVersion, releaseCache, result);
             }
             if (isManual && result.updatesFound == 0) {
                 ChatNotifier.sendNoUpdatesFound();
@@ -134,18 +131,17 @@ public final class ResourcePackUpdateChecker {
         return metas;
     }
 
-    private static void checkOnePack(UpdateCheckMeta meta, String playerLine,
+    private static void checkOnePack(UpdateCheckMeta meta, String playerVersion,
             Map<RepoKey, Optional<ReleaseMatch>> cache, CheckResult result) {
-        String installedLine = meta.packGameVersion;
-        List<String> installedLines = parseLineList(installedLine);
-        String targetLine = "unknown".equals(playerLine) ? firstLineOrUnknown(installedLines) : playerLine;
-        if (!"unknown".equals(playerLine) && !containsLine(installedLines, playerLine)
+        String installedVersions = meta.packGameVersion;
+        String targetVersion = "unknown".equals(playerVersion) ? firstOrUnknown(installedVersions) : playerVersion;
+        if (!"unknown".equals(playerVersion) && !GameVersion.listMatches(installedVersions, playerVersion)
                 && mismatchNotified.add(meta.packName)) {
-            ChatNotifier.sendLineMismatch(meta.packName, installedLine, playerLine);
+            ChatNotifier.sendVersionMismatch(meta.packName, installedVersions, GameVersion.displayName(playerVersion));
         }
-        Optional<ReleaseMatch> match = getNewestRelease(meta, targetLine, cache, result);
+        Optional<ReleaseMatch> match = getNewestRelease(meta, targetVersion, cache, result);
         if (!match.isPresent()) {
-            ResourcePackUpdateCheckerLog.debug("No compatible release for {} on {}", meta.packName, targetLine);
+            ResourcePackUpdateCheckerLog.debug("No compatible release for {} on {}", meta.packName, targetVersion);
             return;
         }
         ReleaseMatch release = match.get();
@@ -167,15 +163,15 @@ public final class ResourcePackUpdateChecker {
         }
     }
 
-    private static Optional<ReleaseMatch> getNewestRelease(UpdateCheckMeta meta, String targetLine,
+    private static Optional<ReleaseMatch> getNewestRelease(UpdateCheckMeta meta, String targetVersion,
             Map<RepoKey, Optional<ReleaseMatch>> cache, CheckResult result) {
-        RepoKey key = new RepoKey(meta.owner, meta.repo, targetLine);
+        RepoKey key = new RepoKey(meta.owner, meta.repo, targetVersion);
         if (cache.containsKey(key)) {
             return cache.get(key);
         }
         try {
             Optional<ReleaseMatch> match = GitHubReleaseClient
-                    .findNewestCompatibleRelease(meta.owner, meta.repo, targetLine);
+                    .findNewestCompatibleRelease(meta.owner, meta.repo, targetVersion);
             cache.put(key, match);
             return match;
         } catch (Exception e) {
@@ -201,50 +197,22 @@ public final class ResourcePackUpdateChecker {
         return System.currentTimeMillis() - lastManualMillis < MANUAL_COOLDOWN_MILLIS;
     }
 
-    private static List<String> parseLineList(String field) {
-        List<String> lines = new ArrayList<>();
-        if (field == null) {
-            return lines;
-        }
-        for (String part : field.split(";")) {
-            String trimmed = part.trim();
-            if (!trimmed.isEmpty()) {
-                lines.add(trimmed);
-            }
-        }
-        return lines;
+    private static String firstOrUnknown(String versions) {
+        List<String> entries = GameVersion.parseList(versions);
+        return entries.isEmpty() ? "unknown" : entries.get(0);
     }
 
-    private static boolean containsLine(List<String> lines, String target) {
-        if (lines == null || target == null) {
-            return false;
-        }
-        for (String line : lines) {
-            if (line.equals(target)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static String firstLineOrUnknown(List<String> lines) {
-        if (lines == null || lines.isEmpty()) {
+    private static String detectPlayerVersion() {
+        String modpackVersion = readModpackVersion();
+        if (modpackVersion == null) {
             return "unknown";
         }
-        return lines.get(0);
-    }
-
-    private static String getPlayerLineNormalized() {
-        String version = readModpackVersion();
+        String version = GameVersion.fromModpackVersion(modpackVersion);
         if (version == null) {
+            ResourcePackUpdateCheckerLog.debug("Unrecognized modpack version: {}", modpackVersion);
             return "unknown";
         }
-        Matcher matcher = VERSION_PATTERN.matcher(version.trim());
-        if (!matcher.find()) {
-            ResourcePackUpdateCheckerLog.debug("Unrecognized modpack version: {}", version);
-            return "unknown";
-        }
-        return matcher.group(1) + ".X";
+        return version;
     }
 
     // The pack builder writes the real version (e.g. "2.9.0" or "2.9.x (Daily 103)") into
@@ -349,12 +317,12 @@ public final class ResourcePackUpdateChecker {
 
         private final String owner;
         private final String repo;
-        private final String targetLine;
+        private final String targetVersion;
 
-        private RepoKey(String owner, String repo, String targetLine) {
+        private RepoKey(String owner, String repo, String targetVersion) {
             this.owner = owner;
             this.repo = repo;
-            this.targetLine = targetLine;
+            this.targetVersion = targetVersion;
         }
 
         @Override
@@ -366,14 +334,14 @@ public final class ResourcePackUpdateChecker {
                 return false;
             }
             RepoKey other = (RepoKey) obj;
-            return owner.equals(other.owner) && repo.equals(other.repo) && targetLine.equals(other.targetLine);
+            return owner.equals(other.owner) && repo.equals(other.repo) && targetVersion.equals(other.targetVersion);
         }
 
         @Override
         public int hashCode() {
             int result = owner.hashCode();
             result = 31 * result + repo.hashCode();
-            result = 31 * result + targetLine.hashCode();
+            result = 31 * result + targetVersion.hashCode();
             return result;
         }
     }
