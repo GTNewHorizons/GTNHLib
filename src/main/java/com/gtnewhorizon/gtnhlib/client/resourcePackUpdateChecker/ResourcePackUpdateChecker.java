@@ -1,4 +1,4 @@
-package com.gtnewhorizon.gtnhlib.client.ResourcePackUpdater;
+package com.gtnewhorizon.gtnhlib.client.resourcePackUpdateChecker;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -37,7 +37,7 @@ public final class ResourcePackUpdateChecker {
         }
         hasRunThisSession = true;
         if (!GTNHLibConfig.enableResourcePackUpdateCheck) {
-            RpUpdaterLog.debug("Auto-check skipped (disabled in config)");
+            ResourcePackUpdateCheckerLog.debug("Auto-check skipped (disabled in config)");
             return;
         }
         runCheckAsync(false, false);
@@ -55,7 +55,7 @@ public final class ResourcePackUpdateChecker {
 
     private static void runCheckAsync(boolean force, boolean isManual) {
         if (!checkInProgress.compareAndSet(false, true)) {
-            RpUpdaterLog.debug("Update check already in progress");
+            ResourcePackUpdateCheckerLog.debug("Update check already in progress");
             if (isManual) {
                 ChatNotifier.sendAlreadyRunning();
             }
@@ -65,7 +65,7 @@ public final class ResourcePackUpdateChecker {
             if (isManual) {
                 ChatNotifier.sendCooldownMessage();
             }
-            RpUpdaterLog.debug("Check skipped due to cooldown");
+            ResourcePackUpdateCheckerLog.debug("Check skipped due to cooldown");
             checkInProgress.set(false);
             return;
         }
@@ -74,18 +74,18 @@ public final class ResourcePackUpdateChecker {
         if (isManual) {
             ChatNotifier.sendChecking();
         }
-        Thread worker = new Thread(() -> runCheckWorker(packs, playerLine, isManual), "GTNHLib-RPUpdater");
+        Thread worker = new Thread(() -> runCheckWorker(packs, playerLine, isManual), "GTNHLib-RPUpdateChecker");
         worker.setDaemon(true);
         worker.start();
     }
 
     private static void runCheckWorker(List<IResourcePack> packs, String playerLine, boolean isManual) {
         try {
-            RpUpdaterLog.debug("Starting update check (player line: {})", playerLine);
+            ResourcePackUpdateCheckerLog.debug("Starting update check (player line: {})", playerLine);
             CheckResult result = new CheckResult();
-            List<UpdaterMeta> metas = scanEnabledPacks(packs, result);
+            List<UpdateCheckMeta> metas = scanEnabledPacks(packs, result);
             Map<RepoKey, Optional<ReleaseMatch>> releaseCache = new HashMap<>();
-            for (UpdaterMeta meta : metas) {
+            for (UpdateCheckMeta meta : metas) {
                 checkOnePack(meta, playerLine, releaseCache, result);
             }
             if (isManual && result.updatesFound == 0) {
@@ -111,23 +111,26 @@ public final class ResourcePackUpdateChecker {
         return packs;
     }
 
-    private static List<UpdaterMeta> scanEnabledPacks(List<IResourcePack> packs, CheckResult result) {
+    private static List<UpdateCheckMeta> scanEnabledPacks(List<IResourcePack> packs, CheckResult result) {
         result.packsScanned = packs.size();
-        List<UpdaterMeta> metas = new ArrayList<>();
+        List<UpdateCheckMeta> metas = new ArrayList<>();
         for (IResourcePack pack : packs) {
-            Optional<UpdaterMeta> meta = PackMcmetaReader.readUpdaterMeta(pack);
+            Optional<UpdateCheckMeta> meta = PackMcmetaReader.readUpdateCheckMeta(pack);
             if (meta.isPresent()) {
-                result.packsWithUpdater++;
+                result.packsWithUpdateCheck++;
                 metas.add(meta.get());
-                RpUpdaterLog.debug("Found updater metadata in pack {}", pack.getPackName());
+                ResourcePackUpdateCheckerLog.debug("Found update check metadata in pack {}", pack.getPackName());
             }
         }
-        RpUpdaterLog.debug("Scanned {} packs ({} with updater metadata)", result.packsScanned, result.packsWithUpdater);
+        ResourcePackUpdateCheckerLog.debug(
+                "Scanned {} packs ({} with update check metadata)",
+                result.packsScanned,
+                result.packsWithUpdateCheck);
         return metas;
     }
 
-    private static void checkOnePack(UpdaterMeta meta, String playerLine, Map<RepoKey, Optional<ReleaseMatch>> cache,
-            CheckResult result) {
+    private static void checkOnePack(UpdateCheckMeta meta, String playerLine,
+            Map<RepoKey, Optional<ReleaseMatch>> cache, CheckResult result) {
         String installedLine = meta.packGameVersion;
         List<String> installedLines = parseLineList(installedLine);
         String targetLine = "unknown".equals(playerLine) ? firstLineOrUnknown(installedLines) : playerLine;
@@ -137,7 +140,7 @@ public final class ResourcePackUpdateChecker {
         }
         Optional<ReleaseMatch> match = getNewestRelease(meta, targetLine, cache, result);
         if (!match.isPresent()) {
-            RpUpdaterLog.debug("No compatible release for {} on {}", meta.packName, targetLine);
+            ResourcePackUpdateCheckerLog.debug("No compatible release for {} on {}", meta.packName, targetLine);
             return;
         }
         ReleaseMatch release = match.get();
@@ -148,18 +151,18 @@ public final class ResourcePackUpdateChecker {
                 ChatNotifier.sendUpdateMessage(meta.packName, meta.packVersion, release.packVersion, release.htmlUrl);
                 result.updatesFound++;
             } else {
-                RpUpdaterLog.debug(
+                ResourcePackUpdateCheckerLog.debug(
                         "No update for {} (installed {}, remote {})",
                         meta.packName,
                         meta.packVersion,
                         release.packVersion);
             }
         } catch (IllegalArgumentException e) {
-            RpUpdaterLog.warn("Invalid pack version for {}: {}", meta.packName, e.toString());
+            ResourcePackUpdateCheckerLog.warn("Invalid pack version for {}: {}", meta.packName, e.toString());
         }
     }
 
-    private static Optional<ReleaseMatch> getNewestRelease(UpdaterMeta meta, String targetLine,
+    private static Optional<ReleaseMatch> getNewestRelease(UpdateCheckMeta meta, String targetLine,
             Map<RepoKey, Optional<ReleaseMatch>> cache, CheckResult result) {
         RepoKey key = new RepoKey(meta.owner, meta.repo, targetLine);
         if (cache.containsKey(key)) {
@@ -173,7 +176,8 @@ public final class ResourcePackUpdateChecker {
         } catch (Exception e) {
             result.hadFailure = true;
             lastFailureMillis = System.currentTimeMillis();
-            RpUpdaterLog.warn("GitHub request failed for {}/{}: {}", meta.owner, meta.repo, e.toString());
+            ResourcePackUpdateCheckerLog
+                    .warn("GitHub request failed for {}/{}: {}", meta.owner, meta.repo, e.toString());
             return Optional.empty();
         }
     }
@@ -232,7 +236,7 @@ public final class ResourcePackUpdateChecker {
         }
         Matcher matcher = VERSION_PATTERN.matcher(version.trim());
         if (!matcher.find()) {
-            RpUpdaterLog.debug("Unrecognized modpack version: {}", version);
+            ResourcePackUpdateCheckerLog.debug("Unrecognized modpack version: {}", version);
             return "unknown";
         }
         return matcher.group(1) + ".X";
@@ -254,7 +258,7 @@ public final class ResourcePackUpdateChecker {
             Object value = Class.forName(className).getField(fieldName).get(null);
             return value instanceof String ? (String) value : null;
         } catch (Exception e) {
-            RpUpdaterLog.debug("{}.{} not available: {}", className, fieldName, e.toString());
+            ResourcePackUpdateCheckerLog.debug("{}.{} not available: {}", className, fieldName, e.toString());
             return null;
         }
     }
@@ -262,7 +266,7 @@ public final class ResourcePackUpdateChecker {
     public static final class CheckResult {
 
         public int packsScanned;
-        public int packsWithUpdater;
+        public int packsWithUpdateCheck;
         public int updatesFound;
         public boolean cooldownBlocked;
         public boolean hadFailure;
@@ -272,18 +276,18 @@ public final class ResourcePackUpdateChecker {
         List<IResourcePack> packs = getEnabledPacks();
         List<PackSummary> summaries = new ArrayList<>(packs.size());
         for (IResourcePack pack : packs) {
-            Optional<UpdaterMeta> meta = PackMcmetaReader.readUpdaterMeta(pack);
+            Optional<UpdateCheckMeta> meta = PackMcmetaReader.readUpdateCheckMeta(pack);
             if (meta.isPresent()) {
-                UpdaterMeta updater = meta.get();
+                UpdateCheckMeta updateCheck = meta.get();
                 summaries.add(
                         new PackSummary(
                                 pack.getPackName(),
                                 true,
-                                updater.packName,
-                                updater.packVersion,
-                                updater.packGameVersion,
-                                updater.owner,
-                                updater.repo));
+                                updateCheck.packName,
+                                updateCheck.packVersion,
+                                updateCheck.packGameVersion,
+                                updateCheck.owner,
+                                updateCheck.repo));
             } else {
                 summaries.add(new PackSummary(pack.getPackName(), false, null, null, null, null, null));
             }
@@ -301,18 +305,18 @@ public final class ResourcePackUpdateChecker {
     public static final class PackSummary {
 
         public final String packDisplayName;
-        public final boolean hasUpdater;
-        public final String updaterPackName;
+        public final boolean hasUpdateCheck;
+        public final String updateCheckPackName;
         public final String packVersion;
         public final String packGameVersion;
         public final String owner;
         public final String repo;
 
-        private PackSummary(String packDisplayName, boolean hasUpdater, String updaterPackName, String packVersion,
-                String packGameVersion, String owner, String repo) {
+        private PackSummary(String packDisplayName, boolean hasUpdateCheck, String updateCheckPackName,
+                String packVersion, String packGameVersion, String owner, String repo) {
             this.packDisplayName = packDisplayName;
-            this.hasUpdater = hasUpdater;
-            this.updaterPackName = updaterPackName;
+            this.hasUpdateCheck = hasUpdateCheck;
+            this.updateCheckPackName = updateCheckPackName;
             this.packVersion = packVersion;
             this.packGameVersion = packGameVersion;
             this.owner = owner;

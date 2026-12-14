@@ -7,7 +7,7 @@ import net.minecraft.command.ICommandSender;
 import net.minecraft.util.StatCollector;
 
 import com.gtnewhorizon.gtnhlib.GTNHLibConfig;
-import com.gtnewhorizon.gtnhlib.client.ResourcePackUpdater.ResourcePackUpdateChecker;
+import com.gtnewhorizon.gtnhlib.client.resourcePackUpdateChecker.ResourcePackUpdateChecker;
 
 public class CommandResourcePack extends GTNHClientCommand {
 
@@ -30,7 +30,7 @@ public class CommandResourcePack extends GTNHClientCommand {
         if ("updateCheck".equalsIgnoreCase(args[0])) {
             boolean force = args.length > 1 && "force".equalsIgnoreCase(args[1]);
             if (!GTNHLibConfig.enableResourcePackUpdateCheck && !force) {
-                addChatMessage(StatCollector.translateToLocal("gtnhlib.chat.rpupdater.disabled"));
+                addChatMessage(StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.disabled"));
                 return;
             }
             ResourcePackUpdateChecker.runManualCheck(force);
@@ -48,7 +48,7 @@ public class CommandResourcePack extends GTNHClientCommand {
             if (args.length < 2) {
                 addChatMessage(
                         StatCollector.translateToLocalFormatted(
-                                "gtnhlib.chat.rpupdater.info.usage",
+                                "gtnhlib.chat.rpupdatechecker.info.usage",
                                 "/resourcepack info <packName>"));
                 return;
             }
@@ -59,7 +59,7 @@ public class CommandResourcePack extends GTNHClientCommand {
     }
 
     private void printHelp() {
-        addChatMessage(StatCollector.translateToLocal("gtnhlib.chat.rpupdater.commands"));
+        addChatMessage(StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.commands"));
         addChatMessage("/resourcepack updateCheck [force]");
         addChatMessage("/resourcepack list");
         addChatMessage("/resourcepack status");
@@ -69,20 +69,21 @@ public class CommandResourcePack extends GTNHClientCommand {
 
     private void printList() {
         List<ResourcePackUpdateChecker.PackSummary> packs = ResourcePackUpdateChecker.getActivePackSummaries();
-        addChatMessage(StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdater.list.header", packs.size()));
+        addChatMessage(
+                StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdatechecker.list.header", packs.size()));
         for (ResourcePackUpdateChecker.PackSummary pack : packs) {
-            if (pack.hasUpdater) {
+            if (pack.hasUpdateCheck) {
                 addChatMessage(
                         StatCollector.translateToLocalFormatted(
-                                "gtnhlib.chat.rpupdater.list.item.updater",
+                                "gtnhlib.chat.rpupdatechecker.list.item.update_check",
                                 pack.packDisplayName,
-                                pack.updaterPackName,
+                                pack.updateCheckPackName,
                                 pack.packVersion,
                                 pack.packGameVersion));
             } else {
                 addChatMessage(
                         StatCollector.translateToLocalFormatted(
-                                "gtnhlib.chat.rpupdater.list.item.none",
+                                "gtnhlib.chat.rpupdatechecker.list.item.none",
                                 pack.packDisplayName));
             }
         }
@@ -90,25 +91,26 @@ public class CommandResourcePack extends GTNHClientCommand {
 
     private void printStatus() {
         ResourcePackUpdateChecker.StatusSnapshot status = ResourcePackUpdateChecker.getStatusSnapshot();
-        addChatMessage(StatCollector.translateToLocal("gtnhlib.chat.rpupdater.status.header"));
+        addChatMessage(StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.status.header"));
         addChatMessage(
                 StatCollector.translateToLocalFormatted(
-                        "gtnhlib.chat.rpupdater.status.running",
+                        "gtnhlib.chat.rpupdatechecker.status.running",
                         status.running ? "yes" : "no"));
         String lastCheck = status.lastCheckMillis == 0L
-                ? StatCollector.translateToLocal("gtnhlib.chat.rpupdater.status.never")
+                ? StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.status.never")
                 : formatSecondsAgo(status.lastCheckMillis);
-        addChatMessage(StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdater.status.last_check", lastCheck));
+        addChatMessage(
+                StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdatechecker.status.last_check", lastCheck));
         if (status.failureCooldownRemainingMillis > 0L) {
             addChatMessage(
                     StatCollector.translateToLocalFormatted(
-                            "gtnhlib.chat.rpupdater.status.cooldown_failure",
+                            "gtnhlib.chat.rpupdatechecker.status.cooldown_failure",
                             formatSecondsRemaining(status.failureCooldownRemainingMillis)));
         }
         if (status.manualCooldownRemainingMillis > 0L) {
             addChatMessage(
                     StatCollector.translateToLocalFormatted(
-                            "gtnhlib.chat.rpupdater.status.cooldown_manual",
+                            "gtnhlib.chat.rpupdatechecker.status.cooldown_manual",
                             formatSecondsRemaining(status.manualCooldownRemainingMillis)));
         }
     }
@@ -119,38 +121,45 @@ public class CommandResourcePack extends GTNHClientCommand {
         List<ResourcePackUpdateChecker.PackSummary> matches = new java.util.ArrayList<>();
         for (ResourcePackUpdateChecker.PackSummary pack : packs) {
             String display = pack.packDisplayName.toLowerCase(Locale.ENGLISH);
-            String updater = pack.updaterPackName == null ? "" : pack.updaterPackName.toLowerCase(Locale.ENGLISH);
-            if (display.contains(needle) || updater.contains(needle)) {
+            String updateCheckName = pack.updateCheckPackName == null ? ""
+                    : pack.updateCheckPackName.toLowerCase(Locale.ENGLISH);
+            if (display.contains(needle) || updateCheckName.contains(needle)) {
                 matches.add(pack);
             }
         }
         if (matches.isEmpty()) {
-            addChatMessage(StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdater.info.not_found", query));
+            addChatMessage(
+                    StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdatechecker.info.not_found", query));
             return;
         }
         if (matches.size() > 1) {
             addChatMessage(
-                    StatCollector
-                            .translateToLocalFormatted("gtnhlib.chat.rpupdater.info.ambiguous", query, matches.size()));
+                    StatCollector.translateToLocalFormatted(
+                            "gtnhlib.chat.rpupdatechecker.info.ambiguous",
+                            query,
+                            matches.size()));
             return;
         }
         ResourcePackUpdateChecker.PackSummary pack = matches.get(0);
         addChatMessage(
-                StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdater.info.header", pack.packDisplayName));
-        if (!pack.hasUpdater) {
-            addChatMessage(StatCollector.translateToLocal("gtnhlib.chat.rpupdater.info.no_updater"));
+                StatCollector
+                        .translateToLocalFormatted("gtnhlib.chat.rpupdatechecker.info.header", pack.packDisplayName));
+        if (!pack.hasUpdateCheck) {
+            addChatMessage(StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.info.no_update_check"));
             return;
         }
         addChatMessage(
-                StatCollector
-                        .translateToLocalFormatted("gtnhlib.chat.rpupdater.info.updater_name", pack.updaterPackName));
+                StatCollector.translateToLocalFormatted(
+                        "gtnhlib.chat.rpupdatechecker.info.pack_name",
+                        pack.updateCheckPackName));
         addChatMessage(
                 StatCollector.translateToLocalFormatted(
-                        "gtnhlib.chat.rpupdater.info.version",
+                        "gtnhlib.chat.rpupdatechecker.info.version",
                         pack.packVersion,
                         pack.packGameVersion));
         addChatMessage(
-                StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdater.info.source", pack.owner, pack.repo));
+                StatCollector
+                        .translateToLocalFormatted("gtnhlib.chat.rpupdatechecker.info.source", pack.owner, pack.repo));
     }
 
     private static String formatSecondsRemaining(long millis) {

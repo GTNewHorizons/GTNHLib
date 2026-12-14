@@ -1,4 +1,4 @@
-package com.gtnewhorizon.gtnhlib.client.ResourcePackUpdater;
+package com.gtnewhorizon.gtnhlib.client.resourcePackUpdateChecker;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.event.ClickEvent;
@@ -12,60 +12,66 @@ final class ChatNotifier {
     private ChatNotifier() {}
 
     static void sendUpdateMessage(String packName, String installed, String remote, String url) {
-        String header = StatCollector
-                .translateToLocalFormatted("gtnhlib.chat.rpupdater.update_available", packName, remote, installed);
-        ResourcePackUpdateEventHandler.enqueue(() -> {
+        String header = StatCollector.translateToLocalFormatted(
+                "gtnhlib.chat.rpupdatechecker.update_available",
+                packName,
+                remote,
+                installed);
+        ResourcePackUpdateCheckerEventHandler.enqueue(() -> {
             IChatComponent headerComponent = new ChatComponentText(header);
             Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(headerComponent);
 
             IChatComponent root = new ChatComponentText("");
             ChatComponentText clickable = new ChatComponentText(
-                    StatCollector.translateToLocal("gtnhlib.chat.rpupdater.click_here"));
+                    StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.click_here"));
             ChatStyle style = new ChatStyle();
             style.setChatClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url));
             clickable.setChatStyle(style);
             root.appendSibling(clickable);
             root.appendSibling(
-                    new ChatComponentText(StatCollector.translateToLocal("gtnhlib.chat.rpupdater.open_release")));
+                    new ChatComponentText(StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.open_release")));
             Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(root);
         });
     }
 
     static void sendLineMismatch(String packName, String installedLine, String playerLine) {
-        String message = StatCollector
-                .translateToLocalFormatted("gtnhlib.chat.rpupdater.line_mismatch", packName, installedLine, playerLine);
-        ResourcePackUpdateEventHandler.enqueue(
+        String message = StatCollector.translateToLocalFormatted(
+                "gtnhlib.chat.rpupdatechecker.line_mismatch",
+                packName,
+                installedLine,
+                playerLine);
+        ResourcePackUpdateCheckerEventHandler.enqueue(
                 () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
     }
 
     static void sendNoUpdatesFound() {
-        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdater.no_updates");
-        ResourcePackUpdateEventHandler.enqueue(
+        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.no_updates");
+        ResourcePackUpdateCheckerEventHandler.enqueue(
                 () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
     }
 
     static void sendCooldownMessage() {
         String command = "/resourcepack updateCheck force";
-        String message = StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdater.cooldown", command);
-        ResourcePackUpdateEventHandler.enqueue(
+        String message = StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdatechecker.cooldown", command);
+        ResourcePackUpdateCheckerEventHandler.enqueue(
                 () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
     }
 
     static void sendChecking() {
-        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdater.checking");
-        ResourcePackUpdateEventHandler.enqueue(
+        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.checking");
+        ResourcePackUpdateCheckerEventHandler.enqueue(
                 () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
     }
 
     static void sendAlreadyRunning() {
-        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdater.already_running");
-        ResourcePackUpdateEventHandler.enqueue(
+        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.already_running");
+        ResourcePackUpdateCheckerEventHandler.enqueue(
                 () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
     }
 
     static void sendManualCooldown() {
-        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdater.manual_cooldown");
-        ResourcePackUpdateEventHandler.enqueue(
+        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.manual_cooldown");
+        ResourcePackUpdateCheckerEventHandler.enqueue(
                 () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
     }
 }
