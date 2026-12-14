@@ -134,6 +134,7 @@ public final class ResourcePackUpdateChecker {
     private static void checkOnePack(UpdateCheckMeta meta, String playerVersion,
             Map<RepoKey, Optional<ReleaseMatch>> cache, CheckResult result) {
         String installedVersions = meta.packGameVersion;
+        GameVersion.warnInvalidEntries(installedVersions, meta.packName);
         String targetVersion = "unknown".equals(playerVersion) ? firstOrUnknown(installedVersions) : playerVersion;
         if (!"unknown".equals(playerVersion) && !GameVersion.listMatches(installedVersions, playerVersion)
                 && mismatchNotified.add(meta.packName)) {

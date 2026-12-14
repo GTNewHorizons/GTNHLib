@@ -57,6 +57,15 @@ final class GameVersion {
         return entries;
     }
 
+    static void warnInvalidEntries(String field, String packName) {
+        for (String entry : parseList(field)) {
+            if (!RELEASE.matcher(entry).matches() && !DAILY_ENTRY.matcher(entry).matches()) {
+                ResourcePackUpdateCheckerLog
+                        .warn("Unrecognized pack_game_version entry '{}' in pack {}", entry, packName);
+            }
+        }
+    }
+
     static boolean listMatches(String field, String target) {
         for (String entry : parseList(field)) {
             if (matches(entry, target)) {
