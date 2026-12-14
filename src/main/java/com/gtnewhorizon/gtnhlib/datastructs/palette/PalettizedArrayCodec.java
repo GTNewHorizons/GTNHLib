@@ -16,21 +16,18 @@ import javax.annotation.Nullable;
  * has these parts in order:
  *
  * <pre>
- *     layout version     {@link #LAYOUT_VERSION}
  *     size               the number of entries
  *     bits               0, 1, 2, 4 or 8, or 16 past 256 palette values
  *     palette            length, then the ints of each value
  *     words              two ints per long word, low half first
  * </pre>
  *
- * A packet has the same parts without the version. In a packet, the bits are a byte, the size, the palette length and
- * the ints of each value are VarInts, and the words are ints. An array of more than 256 values is written as a palette
- * of its distinct values with 16-bit indices. A read returns an index past the palette as the value 0. A packet's words
- * follow the buffer's byte order, so the reading buffer needs the same order.
+ * A packet has the same parts. In a packet, the bits are a byte, the size, the palette length and the ints of each
+ * value are VarInts, and the words are ints. An array of more than 256 values is written as a palette of its distinct
+ * values with 16-bit indices. A read returns an index past the palette as the value 0. A packet's words follow the
+ * buffer's byte order, so the reading buffer needs the same order.
  */
 public final class PalettizedArrayCodec {
-
-    public static final int LAYOUT_VERSION = 1;
 
     private static final int MAX_PALETTE_SIZE = 256;
     private static final int PACKED_INDEX_BITS = 16;
@@ -43,11 +40,10 @@ public final class PalettizedArrayCodec {
     }
 
     public static int[] writeInts(PalettizedArray<?> array, PaletteValueCodec valueCodec) {
-        final int HEADER_INTS = 4;
+        final int HEADER_INTS = 3;
         PackedValues packed = PackedValues.pack(array);
         int[] words = packed.indices.copyWordHalves();
         IntWriter writer = new IntWriter(HEADER_INTS + packed.palette.length + words.length);
-        writer.accept(LAYOUT_VERSION);
         writer.accept(packed.indices.getSize());
         writer.accept(packed.indices.getBits());
         writer.accept(packed.palette.length);
@@ -60,19 +56,15 @@ public final class PalettizedArrayCodec {
         return writer.toArray();
     }
 
-    /** @throws IllegalArgumentException if the ints are damaged, of another layout version, or of another size */
+    /** @throws IllegalArgumentException if the ints are damaged or of another size */
     public static <T> PalettizedArray<T> readInts(int[] ints, int expectedSize, @Nullable IntFunction<T> resolver) {
         return readInts(ints, expectedSize, PaletteValueCodec.PLAIN, resolver);
     }
 
-    /** @throws IllegalArgumentException if the ints are damaged, of another layout version, or of another size */
+    /** @throws IllegalArgumentException if the ints are damaged or of another size */
     public static <T> PalettizedArray<T> readInts(int[] ints, int expectedSize, PaletteValueCodec valueCodec,
             @Nullable IntFunction<T> resolver) {
         IntReader reader = new IntReader(ints);
-        int version = reader.next();
-        if (version != LAYOUT_VERSION) {
-            throw new IllegalArgumentException("Layout version " + version + " (expected " + LAYOUT_VERSION + ")");
-        }
         checkSize(reader.next(), expectedSize);
         int bits = reader.next();
         int[] palette = new int[checkPaletteLength(reader.next(), expectedSize)];

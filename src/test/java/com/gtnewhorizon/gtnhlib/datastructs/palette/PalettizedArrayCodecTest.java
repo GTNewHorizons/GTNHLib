@@ -53,13 +53,11 @@ class PalettizedArrayCodecTest {
 
     /** Returns the ints of an array with a palette of 17 values, in each damaged form that a read rejects. */
     static Stream<int[]> damagedInts() {
-        final int SIZE_INDEX = 1;
-        final int BITS_INDEX = 2;
-        final int PALETTE_LENGTH_INDEX = 3;
-        final int FIRST_VALUE_INDEX = 4;
+        final int SIZE_INDEX = 0;
+        final int BITS_INDEX = 1;
+        final int PALETTE_LENGTH_INDEX = 2;
+        final int FIRST_VALUE_INDEX = 3;
         int[] valid = PalettizedArrayCodec.writeInts(createArray(SECTION_SIZE, 17, 1 << 12));
-        int[] otherVersion = valid.clone();
-        otherVersion[0] = PalettizedArrayCodec.LAYOUT_VERSION + 1;
         int[] otherSize = valid.clone();
         otherSize[SIZE_INDEX] = COLUMN_SIZE;
         int[] oddBits = valid.clone();
@@ -70,7 +68,6 @@ class PalettizedArrayCodecTest {
         negativeValue[FIRST_VALUE_INDEX] = -1;
         return Stream.of(
                 Arrays.copyOf(valid, valid.length - 1),
-                otherVersion,
                 otherSize,
                 oddBits,
                 emptyPalette,
