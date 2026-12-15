@@ -131,14 +131,13 @@ public class CommandResourcePack extends GTNHClientCommand {
     }
 
     private void printInfo(String query) {
-        String needle = query.toLowerCase(Locale.ENGLISH);
+        String needle = normalizeName(query);
         List<ResourcePackUpdateChecker.PackSummary> packs = ResourcePackUpdateChecker.getActivePackSummaries();
         List<ResourcePackUpdateChecker.PackSummary> exactMatches = new ArrayList<>();
         List<ResourcePackUpdateChecker.PackSummary> partialMatches = new ArrayList<>();
         for (ResourcePackUpdateChecker.PackSummary pack : packs) {
-            String display = pack.packDisplayName.toLowerCase(Locale.ENGLISH);
-            String updateCheckName = pack.updateCheckPackName == null ? ""
-                    : pack.updateCheckPackName.toLowerCase(Locale.ENGLISH);
+            String display = normalizeName(pack.packDisplayName);
+            String updateCheckName = pack.updateCheckPackName == null ? "" : normalizeName(pack.updateCheckPackName);
             if (display.equals(needle) || updateCheckName.equals(needle)) {
                 exactMatches.add(pack);
             } else if (display.contains(needle) || updateCheckName.contains(needle)) {
@@ -200,10 +199,16 @@ public class CommandResourcePack extends GTNHClientCommand {
             return getListOfStringsMatchingLastWord(args, "force");
         }
         if (args.length == 2 && "info".equalsIgnoreCase(args[0])) {
-            return getListOfStringsFromIterableMatchingLastWord(
-                    args,
-                    Minecraft.getMinecraft().gameSettings.resourcePacks);
+            List<String> names = new ArrayList<>();
+            for (String name : Minecraft.getMinecraft().gameSettings.resourcePacks) {
+                names.add(name.replace(' ', '_'));
+            }
+            return getListOfStringsFromIterableMatchingLastWord(args, names);
         }
         return null;
+    }
+
+    private static String normalizeName(String name) {
+        return name.replace('_', ' ').toLowerCase(Locale.ENGLISH);
     }
 }
