@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.util.StatCollector;
 
@@ -199,17 +200,10 @@ public class CommandResourcePack extends GTNHClientCommand {
             return getListOfStringsMatchingLastWord(args, "force");
         }
         if (args.length == 2 && "info".equalsIgnoreCase(args[0])) {
-            return getListOfStringsMatchingLastWord(args, getActivePackNames());
+            return getListOfStringsFromIterableMatchingLastWord(
+                    args,
+                    Minecraft.getMinecraft().gameSettings.resourcePacks);
         }
         return null;
-    }
-
-    private static String[] getActivePackNames() {
-        List<ResourcePackUpdateChecker.PackSummary> packs = ResourcePackUpdateChecker.getActivePackSummaries();
-        String[] names = new String[packs.size()];
-        for (int i = 0; i < names.length; i++) {
-            names[i] = packs.get(i).packDisplayName;
-        }
-        return names;
     }
 }
