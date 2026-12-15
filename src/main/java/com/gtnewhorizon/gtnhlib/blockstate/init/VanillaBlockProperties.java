@@ -81,8 +81,7 @@ class VanillaBlockProperties {
         registerProperty(BlockQuartz.class, new AbstractAxisBlockProperty("axis") {
 
             @Override
-            public boolean appliesTo(IBlockAccess world, int x, int y, int z, Block block, int meta,
-                    @Nullable TileEntity tile) {
+            public boolean appliesTo(int meta) {
                 return meta >= 2 && meta <= 4;
             }
 
@@ -289,8 +288,7 @@ class VanillaBlockProperties {
             }
 
             @Override
-            public boolean appliesTo(IBlockAccess world, int x, int y, int z, Block block, int meta,
-                    @Nullable TileEntity tile) {
+            public boolean appliesTo(Block block, int meta) {
                 return (block instanceof BlockSlab slab) && !slab.isOpaqueCube();
             }
         }
