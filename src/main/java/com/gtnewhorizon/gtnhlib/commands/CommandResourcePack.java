@@ -33,7 +33,8 @@ public class CommandResourcePack extends GTNHClientCommand {
         if ("updateCheck".equalsIgnoreCase(args[0])) {
             boolean force = args.length > 1 && "force".equalsIgnoreCase(args[1]);
             if (!GTNHLibConfig.enableResourcePackUpdateCheck && !force) {
-                addChatMessage(StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.disabled"));
+                addChatMessage(
+                        StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdatechecker.disabled", "force"));
                 return;
             }
             ResourcePackUpdateChecker.runManualCheck(force);
