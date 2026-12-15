@@ -5,6 +5,7 @@ import static com.gtnewhorizon.gtnhlib.blockstate.registry.BlockPropertyRegistry
 import java.lang.reflect.Type;
 import java.util.Locale;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockRedstoneWire;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.IBlockAccess;
@@ -73,11 +74,11 @@ class RedstoneWireProperty implements BlockProperty<String> {
     /** the same checks as the vanilla renderer */
     @Override
     public String getValue(IBlockAccess world, int x, int y, int z) {
-        boolean canClimb = !world.getBlock(x, y + 1, z).isBlockNormalCube();
+        boolean canClimb = !isNormalCube(world.getBlock(x, y + 1, z));
 
         int sideX = x + this.side.offsetX;
         int sideZ = z + this.side.offsetZ;
-        boolean sideIsNormalCube = world.getBlock(sideX, y, sideZ).isBlockNormalCube();
+        boolean sideIsNormalCube = isNormalCube(world.getBlock(sideX, y, sideZ));
 
         // the renderer only draws the wire up the side for wire, not for other power providers above
         if (canClimb && sideIsNormalCube && world.getBlock(sideX, y + 1, sideZ) == Blocks.redstone_wire) {
@@ -90,6 +91,11 @@ class RedstoneWireProperty implements BlockProperty<String> {
             return SIDE;
         }
         return NONE;
+    }
+
+    /** {@link Block#isBlockNormalCube}, which only exists on the client */
+    private static boolean isNormalCube(Block block) {
+        return block.getMaterial().blocksMovement() && block.renderAsNormalBlock();
     }
 
     /** wire next to it connects flat, a full block with wire on top makes it climb */
