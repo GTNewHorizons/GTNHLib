@@ -136,25 +136,32 @@ final class GitHubReleaseClient {
         return releases;
     }
 
+    // Returns null for a broken file so the search moves on to older releases.
     private static ReleaseAssetMeta fetchAssetMeta(String downloadUrl) throws IOException {
-        JsonElement element = readJson(downloadUrl);
-        if (!element.isJsonObject()) {
-            throw new IOException("Unexpected asset response");
-        }
-        JsonObject obj = element.getAsJsonObject();
-        int schema = readOptionalInt(obj, "schema", -1);
-        if (schema != 1) {
-            ResourcePackUpdateCheckerLog.warn("Unsupported asset schema {} at {}", schema, downloadUrl);
+        try {
+            JsonElement element = readJson(downloadUrl);
+            if (!element.isJsonObject()) {
+                ResourcePackUpdateCheckerLog.warn("Asset metadata is not a JSON object at {}", downloadUrl);
+                return null;
+            }
+            JsonObject obj = element.getAsJsonObject();
+            int schema = readOptionalInt(obj, "schema", -1);
+            if (schema != 1) {
+                ResourcePackUpdateCheckerLog.warn("Unsupported asset schema {} at {}", schema, downloadUrl);
+                return null;
+            }
+            String packGameVersion = readOptionalString(obj, "pack_game_version");
+            String packVersion = readOptionalString(obj, "pack_version");
+            if (packGameVersion == null || packVersion == null) {
+                ResourcePackUpdateCheckerLog.warn("Missing fields in asset metadata at {}", downloadUrl);
+                return null;
+            }
+            GameVersion.warnInvalidEntries(packGameVersion, downloadUrl);
+            return new ReleaseAssetMeta(packGameVersion, packVersion);
+        } catch (RuntimeException e) {
+            ResourcePackUpdateCheckerLog.warn("Invalid asset metadata at {}: {}", downloadUrl, e.toString());
             return null;
         }
-        String packGameVersion = readOptionalString(obj, "pack_game_version");
-        String packVersion = readOptionalString(obj, "pack_version");
-        if (packGameVersion == null || packVersion == null) {
-            ResourcePackUpdateCheckerLog.warn("Missing fields in asset metadata at {}", downloadUrl);
-            return null;
-        }
-        GameVersion.warnInvalidEntries(packGameVersion, downloadUrl);
-        return new ReleaseAssetMeta(packGameVersion, packVersion);
     }
 
     private static JsonElement readJson(String url) throws IOException {
