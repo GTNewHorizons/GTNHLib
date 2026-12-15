@@ -53,7 +53,6 @@ public final class BlockRenderCapture {
     /** vanilla rounds the shaded color channels down */
     private static final float COLOR_TOLERANCE = 2.0f;
     private static final float SIDE_EPSILON = 0.0001f;
-    private static final int WHITE = -1;
 
     private BlockRenderCapture() {}
 
@@ -139,17 +138,17 @@ public final class BlockRenderCapture {
         ModelQuadFacing normalFace = quad.getNormalFace();
         // vanilla only shades quads facing a block side, others (IE crossed squares) would match the 1.0 of top faces
         if (normalFace != UNASSIGNED && allNear(shadeByVertex, getVanillaShade(normalFace), tolerance)) {
-            setColor(quad, WHITE);
+            setWhite(quad);
             quad.setDirectionalShading(true);
         } else if (allNear(shadeByVertex, 1.0f, tolerance)) {
             // unshaded, IE crossed squares
-            setColor(quad, WHITE);
+            setWhite(quad);
             quad.setDirectionalShading(false);
         } else {
             // shaded some other way, kept as it is
             for (int vertex = 0; vertex < 4; vertex++) {
                 int gray = Math.min(255, Math.round(shadeByVertex[vertex] * 255.0f));
-                quad.setColor(vertex, 0xFF000000 | (gray << 16) | (gray << 8) | gray);
+                quad.setColor(vertex, (quad.getColor(vertex) & 0xFF000000) | (gray << 16) | (gray << 8) | gray);
             }
             quad.setDirectionalShading(false);
         }
@@ -185,9 +184,10 @@ public final class BlockRenderCapture {
         };
     }
 
-    private static void setColor(ModelQuad quad, int color) {
+    /** keeps each vertex's alpha */
+    private static void setWhite(ModelQuad quad) {
         for (int vertex = 0; vertex < 4; vertex++) {
-            quad.setColor(vertex, color);
+            quad.setColor(vertex, quad.getColor(vertex) | 0xFFFFFF);
         }
     }
 
