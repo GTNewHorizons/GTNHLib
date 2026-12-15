@@ -125,6 +125,7 @@ gtnhlib.chat.rpupdatechecker.line_mismatch=§f%s §3is for GTNH §f%s§3, but yo
 gtnhlib.chat.rpupdatechecker.checking=§3Checking resource packs for updates...
 gtnhlib.chat.rpupdatechecker.no_updates=§3No updates found for active resource packs.
 gtnhlib.chat.rpupdatechecker.already_running=§4Update check already running.
+gtnhlib.chat.rpupdatechecker.version_unknown=§4Could not detect your GTNH version, update check skipped.
 gtnhlib.chat.rpupdatechecker.cooldown=§4Update check is on cooldown due to a recent failure. Try later or use §f%s§4.
 gtnhlib.chat.rpupdatechecker.disabled=§4Resource pack update checking is disabled in config. Enable in §fGTNH Lib config§4 or run with §f%s §fargument§4.
 gtnhlib.chat.rpupdatechecker.manual_cooldown=§4Please wait a bit before running this command again.

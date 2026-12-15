@@ -83,6 +83,13 @@ public final class ResourcePackUpdateChecker {
 
     private static void runCheckWorker(List<IResourcePack> packs, String playerVersion, boolean isManual) {
         try {
+            if ("unknown".equals(playerVersion)) {
+                ResourcePackUpdateCheckerLog.debug("Update check skipped (GTNH version unknown)");
+                if (isManual) {
+                    ChatNotifier.sendVersionUnknown();
+                }
+                return;
+            }
             ResourcePackUpdateCheckerLog.debug("Starting update check (player version: {})", playerVersion);
             CheckResult result = new CheckResult();
             List<UpdateCheckMeta> metas = scanEnabledPacks(packs, result);
@@ -135,17 +142,15 @@ public final class ResourcePackUpdateChecker {
             Map<RepoKey, Optional<ReleaseMatch>> cache, CheckResult result) {
         String installedVersions = meta.packGameVersion;
         GameVersion.warnInvalidEntries(installedVersions, meta.packName);
-        String targetVersion = "unknown".equals(playerVersion) ? firstOrUnknown(installedVersions) : playerVersion;
-        if (!"unknown".equals(playerVersion) && !GameVersion.listMatches(installedVersions, playerVersion)
-                && mismatchNotified.add(meta.packName)) {
+        if (!GameVersion.listMatches(installedVersions, playerVersion) && mismatchNotified.add(meta.packName)) {
             ChatNotifier.sendVersionMismatch(
                     meta.packName,
                     GameVersion.displayList(installedVersions),
                     GameVersion.displayName(playerVersion));
         }
-        Optional<ReleaseMatch> match = getNewestRelease(meta, targetVersion, cache, result);
+        Optional<ReleaseMatch> match = getNewestRelease(meta, playerVersion, cache, result);
         if (!match.isPresent()) {
-            ResourcePackUpdateCheckerLog.debug("No compatible release for {} on {}", meta.packName, targetVersion);
+            ResourcePackUpdateCheckerLog.debug("No compatible release for {} on {}", meta.packName, playerVersion);
             return;
         }
         ReleaseMatch release = match.get();
@@ -199,11 +204,6 @@ public final class ResourcePackUpdateChecker {
             return false;
         }
         return System.currentTimeMillis() - lastManualMillis < MANUAL_COOLDOWN_MILLIS;
-    }
-
-    private static String firstOrUnknown(String versions) {
-        List<String> entries = GameVersion.parseList(versions);
-        return entries.isEmpty() ? "unknown" : entries.get(0);
     }
 
     private static String detectPlayerVersion() {

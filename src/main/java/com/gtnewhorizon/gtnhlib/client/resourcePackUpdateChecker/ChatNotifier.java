@@ -69,6 +69,12 @@ final class ChatNotifier {
                 () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
     }
 
+    static void sendVersionUnknown() {
+        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.version_unknown");
+        ResourcePackUpdateCheckerEventHandler.enqueue(
+                () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
+    }
+
     static void sendManualCooldown() {
         String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.manual_cooldown");
         ResourcePackUpdateCheckerEventHandler.enqueue(
