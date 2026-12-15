@@ -97,8 +97,12 @@ public final class ResourcePackUpdateChecker {
             for (UpdateCheckMeta meta : metas) {
                 checkOnePack(meta, playerVersion, releaseCache, result);
             }
-            if (isManual && result.updatesFound == 0) {
-                ChatNotifier.sendNoUpdatesFound();
+            if (isManual) {
+                if (result.hadFailure) {
+                    ChatNotifier.sendCheckFailed();
+                } else if (result.updatesFound == 0) {
+                    ChatNotifier.sendNoUpdatesFound();
+                }
             }
         } finally {
             lastCheckMillis = System.currentTimeMillis();

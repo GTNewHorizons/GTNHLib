@@ -50,38 +50,39 @@ final class ChatNotifier {
     }
 
     static void sendNoUpdatesFound() {
-        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.no_updates");
-        ResourcePackUpdateCheckerEventHandler.enqueue(
-                () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
+        sendTranslated("gtnhlib.chat.rpupdatechecker.no_updates");
+    }
+
+    static void sendCheckFailed() {
+        sendTranslated("gtnhlib.chat.rpupdatechecker.check_failed");
     }
 
     static void sendCooldownMessage() {
         String command = "/resourcepack updateCheck force";
-        String message = StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdatechecker.cooldown", command);
-        ResourcePackUpdateCheckerEventHandler.enqueue(
-                () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
+        sendText(StatCollector.translateToLocalFormatted("gtnhlib.chat.rpupdatechecker.cooldown", command));
     }
 
     static void sendChecking() {
-        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.checking");
-        ResourcePackUpdateCheckerEventHandler.enqueue(
-                () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
+        sendTranslated("gtnhlib.chat.rpupdatechecker.checking");
     }
 
     static void sendAlreadyRunning() {
-        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.already_running");
-        ResourcePackUpdateCheckerEventHandler.enqueue(
-                () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
+        sendTranslated("gtnhlib.chat.rpupdatechecker.already_running");
     }
 
     static void sendVersionUnknown() {
-        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.version_unknown");
-        ResourcePackUpdateCheckerEventHandler.enqueue(
-                () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
+        sendTranslated("gtnhlib.chat.rpupdatechecker.version_unknown");
     }
 
     static void sendManualCooldown() {
-        String message = StatCollector.translateToLocal("gtnhlib.chat.rpupdatechecker.manual_cooldown");
+        sendTranslated("gtnhlib.chat.rpupdatechecker.manual_cooldown");
+    }
+
+    private static void sendTranslated(String key) {
+        sendText(StatCollector.translateToLocal(key));
+    }
+
+    private static void sendText(String message) {
         ResourcePackUpdateCheckerEventHandler.enqueue(
                 () -> Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message)));
     }

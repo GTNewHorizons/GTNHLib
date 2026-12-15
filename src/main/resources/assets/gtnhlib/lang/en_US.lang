@@ -125,6 +125,7 @@ gtnhlib.chat.rpupdatechecker.open_release= §3to open the release page.
 gtnhlib.chat.rpupdatechecker.line_mismatch=§f%s §3is for GTNH §f%s§3, but you are on §fGTNH %s§3.
 gtnhlib.chat.rpupdatechecker.checking=§3Checking resource packs for updates...
 gtnhlib.chat.rpupdatechecker.no_updates=§3No updates found for active resource packs.
+gtnhlib.chat.rpupdatechecker.check_failed=§4Some resource packs could not be checked (GitHub request failed). See the log for details.
 gtnhlib.chat.rpupdatechecker.already_running=§4Update check already running.
 gtnhlib.chat.rpupdatechecker.version_unknown=§4Could not detect your GTNH version, update check skipped.
 gtnhlib.chat.rpupdatechecker.cooldown=§4Update check is on cooldown due to a recent failure. Try later or use §f%s§4.
