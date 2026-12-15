@@ -12,11 +12,16 @@ final class ChatNotifier {
     private ChatNotifier() {}
 
     static void sendUpdateMessage(String packName, String installed, String remote, String url) {
-        String header = StatCollector.translateToLocalFormatted(
-                "gtnhlib.chat.rpupdatechecker.update_available",
-                packName,
-                remote,
-                installed);
+        sendReleaseMessage("gtnhlib.chat.rpupdatechecker.update_available", packName, installed, remote, url);
+    }
+
+    static void sendCompatibleReleaseMessage(String packName, String installed, String remote, String url) {
+        sendReleaseMessage("gtnhlib.chat.rpupdatechecker.compatible_available", packName, installed, remote, url);
+    }
+
+    private static void sendReleaseMessage(String headerKey, String packName, String installed, String remote,
+            String url) {
+        String header = StatCollector.translateToLocalFormatted(headerKey, packName, remote, installed);
         ResourcePackUpdateCheckerEventHandler.enqueue(() -> {
             IChatComponent headerComponent = new ChatComponentText(header);
             Minecraft.getMinecraft().ingameGUI.getChatGUI().printChatMessage(headerComponent);

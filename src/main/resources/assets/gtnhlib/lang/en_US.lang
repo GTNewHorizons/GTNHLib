@@ -119,6 +119,7 @@ gtnhlib.config.number_formatting.numberFormatLocale=Number Format Locale
 gtnhlib.config.number_formatting.numberFormatLocale.tooltip=Select the locale used for number formatting. System Default uses the system language format.
 # Resource Pack Update Checker
 gtnhlib.chat.rpupdatechecker.update_available=§3New update available for §f%s: v%s §7(you have v%s)§3.
+gtnhlib.chat.rpupdatechecker.compatible_available=§3Version for your GTNH available for §f%s: v%s §7(you have v%s)§3.
 gtnhlib.chat.rpupdatechecker.click_here=§6Click here
 gtnhlib.chat.rpupdatechecker.open_release= §3to open the release page.
 gtnhlib.chat.rpupdatechecker.line_mismatch=§f%s §3is for GTNH §f%s§3, but you are on §fGTNH %s§3.

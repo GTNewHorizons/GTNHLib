@@ -142,7 +142,8 @@ public final class ResourcePackUpdateChecker {
             Map<RepoKey, Optional<ReleaseMatch>> cache, CheckResult result) {
         String installedVersions = meta.packGameVersion;
         GameVersion.warnInvalidEntries(installedVersions, meta.packName);
-        if (!GameVersion.listMatches(installedVersions, playerVersion) && mismatchNotified.add(meta.packName)) {
+        boolean installedMatches = GameVersion.listMatches(installedVersions, playerVersion);
+        if (!installedMatches && mismatchNotified.add(meta.packName)) {
             ChatNotifier.sendVersionMismatch(
                     meta.packName,
                     GameVersion.displayList(installedVersions),
@@ -154,6 +155,16 @@ public final class ResourcePackUpdateChecker {
             return;
         }
         ReleaseMatch release = match.get();
+        // A pack made for another GTNH version should be swapped even when the matching release is older.
+        if (!installedMatches && !release.packVersion.equals(meta.packVersion)) {
+            ChatNotifier.sendCompatibleReleaseMessage(
+                    meta.packName,
+                    meta.packVersion,
+                    release.packVersion,
+                    release.htmlUrl);
+            result.updatesFound++;
+            return;
+        }
         try {
             PackVersion installed = PackVersion.parse(meta.packVersion);
             PackVersion remote = PackVersion.parse(release.packVersion);
