@@ -153,6 +153,7 @@ final class GitHubReleaseClient {
             ResourcePackUpdateCheckerLog.warn("Missing fields in asset metadata at {}", downloadUrl);
             return null;
         }
+        GameVersion.warnInvalidEntries(packGameVersion, downloadUrl);
         return new ReleaseAssetMeta(packGameVersion, packVersion);
     }
 

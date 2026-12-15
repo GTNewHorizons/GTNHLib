@@ -57,13 +57,25 @@ final class GameVersion {
         return entries;
     }
 
-    static void warnInvalidEntries(String field, String packName) {
+    static void warnInvalidEntries(String field, String source) {
         for (String entry : parseList(field)) {
-            if (!RELEASE.matcher(entry).matches() && !DAILY_ENTRY.matcher(entry).matches()) {
-                ResourcePackUpdateCheckerLog
-                        .warn("Unrecognized pack_game_version entry '{}' in pack {}", entry, packName);
+            if (!isValidEntry(entry)) {
+                ResourcePackUpdateCheckerLog.warn("Unrecognized pack_game_version entry '{}' in {}", entry, source);
             }
         }
+    }
+
+    private static boolean isValidEntry(String entry) {
+        if (RELEASE.matcher(entry).matches()) {
+            return true;
+        }
+        Matcher dailyMatcher = DAILY_ENTRY.matcher(entry);
+        if (!dailyMatcher.matches()) {
+            return false;
+        }
+        // A range like "D900-800" can never match anything.
+        return dailyMatcher.group(3) == null
+                || Integer.parseInt(dailyMatcher.group(3)) >= Integer.parseInt(dailyMatcher.group(1));
     }
 
     static boolean listMatches(String field, String target) {
