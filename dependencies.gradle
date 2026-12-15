@@ -14,6 +14,7 @@ dependencies {
     compileOnlyApi("org.joml:joml:1.10.8") { transitive = false } // MIT
     compileOnlyApi("com.mojang:brigadier:1.0.18") // MIT
     compileOnlyApi("com.github.GTNewHorizons:DataFixerUpper-J8:10.0.21-2:preshadow") // MIT
+    compileOnlyApi("com.github.luben:zstd-jni:1.6.0-2") // BSD 2-Clause
     compileOnlyApi("xyz.wagyourtail.jvmdowngrader:jvmdowngrader-java-api:${jvmDgVersion}:downgraded-8") { transitive = false } // LGPL 2.1
 
     // Slow-moving fat lib holding external deps
