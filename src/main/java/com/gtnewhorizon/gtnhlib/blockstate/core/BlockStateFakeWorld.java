@@ -13,6 +13,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraft.world.biome.WorldChunkManagerHell;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.chunk.storage.IChunkLoader;
 import net.minecraft.world.storage.IPlayerFileData;
@@ -64,7 +65,7 @@ public class BlockStateFakeWorld extends World {
 
             @Override
             public WorldInfo loadWorldInfo() {
-                return null;
+                return new WorldInfo(new NBTTagCompound());
             }
 
             @Override
@@ -97,7 +98,11 @@ public class BlockStateFakeWorld extends World {
             public File getWorldDirectory() {
                 return null;
             }
-        }, "DUMMY_DIMENSION", null, new WorldSettings(new WorldInfo(new NBTTagCompound())), new Profiler());
+        },
+                "DUMMY_DIMENSION",
+                new WorldSettings(new WorldInfo(new NBTTagCompound())),
+                new FakeWorldProvider(),
+                new Profiler());
 
         this.reset(x, y, z, biome);
     }
@@ -227,6 +232,20 @@ public class BlockStateFakeWorld extends World {
     @Override
     protected int func_152379_p() {
         return 0;
+    }
+
+    /** Skips the biome generators a normal provider sets up, the biome comes from the fake world. */
+    private static class FakeWorldProvider extends WorldProvider {
+
+        @Override
+        protected void registerWorldChunkManager() {
+            this.worldChunkMgr = new WorldChunkManagerHell(BiomeGenBase.plains, 0.0f);
+        }
+
+        @Override
+        public String getDimensionName() {
+            return "DUMMY_DIMENSION";
+        }
     }
 
     /** @return -1 outside the world */
