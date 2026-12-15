@@ -21,6 +21,7 @@ final class GitHubReleaseClient {
 
     private static final String USER_AGENT = "GTNHLib-RPUpdateChecker";
     private static final int TIMEOUT_MS = 10_000;
+    private static final int RELEASES_PER_PAGE = 100;
     private static final String ASSET_NAME = "gtnh_resource_pack_update_checker.json";
     /** @deprecated Old name, still read so existing releases keep working. Use {@link #ASSET_NAME} */
     @Deprecated
@@ -83,7 +84,7 @@ final class GitHubReleaseClient {
     }
 
     private static List<ReleaseInfo> fetchReleases(String owner, String repo) throws IOException {
-        String url = "https://api.github.com/repos/" + owner + "/" + repo + "/releases?per_page=10";
+        String url = "https://api.github.com/repos/" + owner + "/" + repo + "/releases?per_page=" + RELEASES_PER_PAGE;
         JsonElement element = readJson(url);
         if (!element.isJsonArray()) {
             throw new IOException("Unexpected releases response");
