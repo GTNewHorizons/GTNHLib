@@ -4,18 +4,14 @@ import javax.annotation.Nullable;
 
 import org.jetbrains.annotations.ApiStatus;
 
-import com.gtnewhorizon.gtnhlib.api.blockstate.BlockState;
+import com.gtnewhorizon.gtnhlib.api.blockstate.BlockStateCache;
 
-/**
- * Each {@link net.minecraft.block.Block} has an array of its states by metadata. {@code MixinBlock_BlockStates} adds
- * the array to {@code Block}.
- */
+/** {@code MixinBlock_BlockStates} adds a {@link BlockStateCache} to each {@link net.minecraft.block.Block}. */
 @ApiStatus.Internal
 public interface BlockStateHolder {
 
-    /** Returns null for a block without a state. A slot of a metadata value without a state is null. */
     @Nullable
-    BlockState[] gtnhlib$getStates();
+    BlockStateCache gtnhlib$getStateCache();
 
-    void gtnhlib$setStates(BlockState[] states);
+    void gtnhlib$setStateCache(BlockStateCache cache);
 }

@@ -1,14 +1,18 @@
 package com.gtnewhorizon.gtnhlib.api.blockstate;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
+
+import org.jetbrains.annotations.ApiStatus;
 
 import com.gtnewhorizon.gtnhlib.blockstate.mixin.BlockStateHolder;
 
@@ -26,8 +30,12 @@ public final class BlockStates {
 
     public static final int MAX_METADATA = 0xFFFF;
 
-    private static final int MIN_STATES_PER_BLOCK = 16;
     private static final Object LOCK = new Object();
+    // the definers of blocks of other mods, until the block's definition is built. Code reads and writes the map under
+    // LOCK
+    private static final Map<Block, Consumer<PropertyDefinition.Builder>> EXTERNAL_DEFINITIONS = new HashMap<>();
+    // the blocks whose definers are running. Code reads and writes the set under LOCK
+    private static final Set<Block> BLOCKS_IN_DEFINITION = new HashSet<>();
     // the states of block IDs without a registered block. Code reads and writes the map under LOCK
     private static final Map<Long, BlockState> UNREGISTERED_STATES = new HashMap<>();
     // the states created before registerStorage() while a storage can register. Code reads and writes the list under
@@ -46,14 +54,16 @@ public final class BlockStates {
     /**
      * Returns the state of the block with {@code blockId} in FML's ID map, with {@code metadata}. A block ID without a
      * registered block gets a state that reads as air.
+     *
+     * @throws IllegalArgumentException if {@code metadata} is outside 0 to {@link #MAX_METADATA}
      */
     public static BlockState getState(int blockId, int metadata) {
         Block block = Block.getBlockById(blockId);
         // FML's registry returns air for a block ID without a block
         if (Block.getIdFromBlock(block) == blockId) {
-            BlockState found = findState(block, metadata);
-            return found != null ? found : internRegisteredState(block, metadata);
+            return getState(block, metadata);
         }
+        checkMetadata(metadata);
         synchronized (LOCK) {
             Long key = (long) blockId << Integer.SIZE | metadata;
             BlockState state = UNREGISTERED_STATES.get(key);
@@ -66,20 +76,60 @@ public final class BlockStates {
         }
     }
 
+    /**
+     * @throws IllegalArgumentException if {@code block} isn't registered, or {@code metadata} is outside 0 to
+     *                                  {@link #MAX_METADATA}
+     */
+    public static BlockState getState(Block block, int metadata) {
+        checkMetadata(metadata);
+        BlockState found = findState(block, metadata);
+        return found != null ? found : internRegisteredState(block, metadata);
+    }
+
     /** Returns the state of a registered {@code block} with {@code metadata}, or null before the state exists. */
     @Nullable
     public static BlockState findState(Block block, int metadata) {
-        BlockState[] blockStates = ((BlockStateHolder) block).gtnhlib$getStates();
-        return blockStates != null && metadata < blockStates.length ? blockStates[metadata] : null;
+        BlockStateCache cache = ((BlockStateHolder) block).gtnhlib$getStateCache();
+        return cache != null ? cache.findState(metadata) : null;
     }
 
-    /** Returns the state of the block of {@code state} with {@code metadata}. */
-    public static BlockState getStateWithMetadata(BlockState state, int metadata) {
-        if (!state.isRegistered()) {
-            return getState(state.getBlockId(), metadata);
+    /**
+     * Defines the properties of a block of another mod.
+     *
+     * @throws IllegalStateException if the block has a definition already
+     */
+    public static void defineProperties(Block block, Consumer<PropertyDefinition.Builder> definer) {
+        synchronized (LOCK) {
+            boolean hasDefinition = block instanceof IBlockWithProperties || EXTERNAL_DEFINITIONS.containsKey(block)
+                    || ((BlockStateHolder) block).gtnhlib$getStateCache() != null;
+            if (hasDefinition) {
+                throw new IllegalStateException(
+                        "Block " + Block.blockRegistry.getNameForObject(block)
+                                + " has a definition already (expected one definition, before code reads the block's"
+                                + " definition or states, and before loading completes)");
+            }
+            EXTERNAL_DEFINITIONS.put(block, definer);
         }
-        BlockState found = findState(state.getBlock(), metadata);
-        return found != null ? found : internRegisteredState(state.getBlock(), metadata);
+    }
+
+    /**
+     * @throws IllegalArgumentException if the block's definition is invalid
+     * @throws IllegalStateException    if the block's definition is being built
+     */
+    public static PropertyDefinition getDefinition(Block block) {
+        return getCache(block).definition;
+    }
+
+    /**
+     * Builds the definition of each registered block.
+     *
+     * @throws IllegalArgumentException if a block's definition is invalid
+     */
+    @ApiStatus.Internal
+    public static void checkDefinitions() {
+        for (Object block : Block.blockRegistry) {
+            getDefinition((Block) block);
+        }
     }
 
     /**
@@ -110,29 +160,73 @@ public final class BlockStates {
         return !Loader.instance().hasReachedState(LoaderState.INITIALIZATION);
     }
 
+    private static void checkMetadata(int metadata) {
+        if (metadata < 0 || metadata > MAX_METADATA) {
+            throw new IllegalArgumentException("Metadata " + metadata + " (expected 0 to " + MAX_METADATA + ")");
+        }
+    }
+
     private static BlockState internRegisteredState(Block block, int metadata) {
+        if (Block.getIdFromBlock(block) < 0) {
+            throw new IllegalArgumentException(
+                    "Block " + block
+                            + " of "
+                            + block.getClass().getName()
+                            + " isn't registered (expected a registered block)");
+        }
         synchronized (LOCK) {
-            BlockState found = findState(block, metadata);
+            BlockStateCache cache = getCache(block);
+            BlockState found = cache.findState(metadata);
             if (found != null) {
                 return found;
             }
-            BlockState state = BlockState.createRegisteredState(block, metadata);
+            BlockState state = BlockState.createRegisteredState(block, metadata, cache.definition);
             number(state);
-            BlockStateHolder holder = (BlockStateHolder) block;
-            BlockState[] blockStates = holder.gtnhlib$getStates();
-            if (blockStates == null || metadata >= blockStates.length) {
-                int length = blockStates == null ? MIN_STATES_PER_BLOCK : blockStates.length * 2;
-                length = Math.min(Math.max(length, metadata + 1), MAX_METADATA + 1);
-                blockStates = blockStates == null ? new BlockState[length] : Arrays.copyOf(blockStates, length);
-            } else {
-                // the storage ID of a state isn't final. A thread without LOCK reads the ID safely only from an array
-                // written to the volatile field, so the state goes into a copy
-                blockStates = blockStates.clone();
-            }
-            blockStates[metadata] = state;
-            holder.gtnhlib$setStates(blockStates);
+            cache.addState(state);
             return state;
         }
+    }
+
+    private static BlockStateCache getCache(Block block) {
+        BlockStateHolder holder = (BlockStateHolder) block;
+        BlockStateCache cache = holder.gtnhlib$getStateCache();
+        if (cache != null) {
+            return cache;
+        }
+        synchronized (LOCK) {
+            cache = holder.gtnhlib$getStateCache();
+            if (cache != null) {
+                return cache;
+            }
+            if (!BLOCKS_IN_DEFINITION.add(block)) {
+                throw new IllegalStateException(
+                        "The property definition of block " + Block.blockRegistry.getNameForObject(block)
+                                + " reads the block's own definition or states");
+            }
+            try {
+                cache = new BlockStateCache(buildDefinition(block));
+            } finally {
+                BLOCKS_IN_DEFINITION.remove(block);
+            }
+            holder.gtnhlib$setStateCache(cache);
+            EXTERNAL_DEFINITIONS.remove(block);
+            return cache;
+        }
+    }
+
+    // callers hold LOCK
+    private static PropertyDefinition buildDefinition(Block block) {
+        PropertyDefinition.Builder builder = new PropertyDefinition.Builder(
+                String.valueOf(Block.blockRegistry.getNameForObject(block)));
+        if (block instanceof IBlockWithProperties definingBlock) {
+            definingBlock.defineProperties(builder);
+        } else {
+            Consumer<PropertyDefinition.Builder> definer = EXTERNAL_DEFINITIONS.get(block);
+            if (definer != null) {
+                definer.accept(builder);
+            }
+        }
+        return builder.build();
     }
 
     // callers hold LOCK

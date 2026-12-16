@@ -1,0 +1,135 @@
+package com.gtnewhorizon.gtnhlib.api.blockstate;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+
+import javax.annotation.Nullable;
+
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
+
+/** Names a property of a block, and lists the values. Properties compare by {@code ==}. */
+public abstract class BlockProperty<T> {
+
+    public static final int MAX_VALUES = 1 << 16;
+
+    static final List<Boolean> BOOLEANS = ImmutableList.of(false, true);
+
+    // matches:
+    // `fluid_level`
+    // rejects:
+    // `Fluid Level`
+    private static final Pattern NAME = Pattern.compile("[a-z0-9_]+");
+
+    private final String name;
+    private final List<T> values;
+    private final Map<T, Integer> indexByValue;
+    private final Map<T, String> nameByValue;
+    private final Map<String, T> valueByName;
+
+    // the subclasses are in this package, so other code can't add a kind of property
+    BlockProperty(String name, List<T> values, Function<T, String> valueNamer) {
+        checkName(name);
+        if (values.isEmpty() || values.size() > MAX_VALUES) {
+            throw new IllegalArgumentException(
+                    "Block property '" + name
+                            + "' has "
+                            + values.size()
+                            + " values (expected 1 to "
+                            + MAX_VALUES
+                            + ")");
+        }
+
+        ImmutableMap.Builder<T, Integer> indices = ImmutableMap.builder();
+        ImmutableMap.Builder<T, String> names = ImmutableMap.builder();
+        ImmutableMap.Builder<String, T> valuesByName = ImmutableMap.builder();
+        for (int i = 0; i < values.size(); i++) {
+            T value = values.get(i);
+            indices.put(value, i);
+            String valueName = valueNamer.apply(value);
+            names.put(value, valueName);
+            valuesByName.put(valueName, value);
+        }
+
+        this.name = name;
+        this.values = ImmutableList.copyOf(values);
+        // throws when the values have a constant twice
+        this.indexByValue = indices.build();
+        this.nameByValue = names.build();
+        // throws when two enum constants have the same lowercase name
+        this.valueByName = valuesByName.build();
+    }
+
+    private static void checkName(String name) {
+        if (!NAME.matcher(name).matches()) {
+            throw new IllegalArgumentException(
+                    "Block property name '" + name + "' (expected lowercase letters, digits and underscores)");
+        }
+    }
+
+    /** @throws IllegalArgumentException if the range is empty or has more than {@link #MAX_VALUES} values */
+    static List<Integer> listIntegers(String name, int min, int max) {
+        if (max < min || (long) max - min >= MAX_VALUES) {
+            throw new IllegalArgumentException(
+                    "Block property '" + name
+                            + "' range "
+                            + min
+                            + " to "
+                            + max
+                            + " (expected min <= max, and at most "
+                            + MAX_VALUES
+                            + " values)");
+        }
+        ImmutableList.Builder<Integer> values = ImmutableList.builder();
+        for (int i = 0; i <= max - min; i++) {
+            values.add(min + i);
+        }
+        return values.build();
+    }
+
+    static String nameConstant(Enum<?> constant) {
+        return constant.name().toLowerCase(Locale.ROOT);
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public List<T> getValues() {
+        return values;
+    }
+
+    /** Returns the index of {@code value} in {@link #getValues}, or -1 for a value the property doesn't have. */
+    public int indexOf(Object value) {
+        Integer index = indexByValue.get(value);
+        return index != null ? index : -1;
+    }
+
+    /** @throws IllegalArgumentException if the property doesn't have {@code value} */
+    public String getValueName(T value) {
+        String valueName = nameByValue.get(value);
+        if (valueName == null) {
+            throw rejectValue(value);
+        }
+        return valueName;
+    }
+
+    /** Returns the value whose {@link #getValueName} is {@code valueName}, or null. */
+    @Nullable
+    public T findValue(String valueName) {
+        return valueByName.get(valueName);
+    }
+
+    IllegalArgumentException rejectValue(Object value) {
+        return new IllegalArgumentException(
+                "Block property '" + name + "' doesn't have the value " + value + " (expected one of " + values + ")");
+    }
+
+    @Override
+    public String toString() {
+        return name;
+    }
+}
