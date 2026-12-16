@@ -13,27 +13,28 @@ import net.minecraft.init.Blocks;
  */
 public final class BlockState {
 
+    public static final int NO_STORAGE_ID = -1;
+
     private static final int REGISTERED = -1;
 
     private final Block block;
     // the block ID of a state whose block ID doesn't have a registered block, or REGISTERED
     private final int unregisteredBlockId;
     private final int metadata;
-    private final int id;
+    private int storageId = NO_STORAGE_ID;
 
-    BlockState(Block block, int unregisteredBlockId, int metadata, int id) {
+    BlockState(Block block, int unregisteredBlockId, int metadata) {
         this.block = block;
         this.unregisteredBlockId = unregisteredBlockId;
         this.metadata = metadata;
-        this.id = id;
     }
 
-    static BlockState createRegisteredState(Block block, int metadata, int id) {
-        return new BlockState(block, REGISTERED, metadata, id);
+    static BlockState createRegisteredState(Block block, int metadata) {
+        return new BlockState(block, REGISTERED, metadata);
     }
 
-    static BlockState createUnregisteredState(int blockId, int metadata, int id) {
-        return new BlockState(Blocks.air, blockId, metadata, id);
+    static BlockState createUnregisteredState(int blockId, int metadata) {
+        return new BlockState(Blocks.air, blockId, metadata);
     }
 
     public Block getBlock() {
@@ -53,9 +54,16 @@ public final class BlockState {
         return metadata;
     }
 
-    /** Returns the ID of this state in this game session. Saves and packets store the block ID and metadata. */
-    public int getId() {
-        return id;
+    /**
+     * Returns the ID that the {@link IBlockStateStorage} gave this state, or {@link #NO_STORAGE_ID} before a storage is
+     * registered.
+     */
+    public int getStorageId() {
+        return storageId;
+    }
+
+    void setStorageId(int storageId) {
+        this.storageId = storageId;
     }
 
     @Override
