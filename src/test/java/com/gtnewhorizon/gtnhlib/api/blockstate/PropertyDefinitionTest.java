@@ -1,12 +1,16 @@
 package com.gtnewhorizon.gtnhlib.api.blockstate;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.HashSet;
 import java.util.Random;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+/** Checks how properties convert values to metadata bits, saved indexes, and names, and which values they reject. */
 class PropertyDefinitionTest {
 
     @Test
@@ -35,6 +39,38 @@ class PropertyDefinitionTest {
     }
 
     @Test
+    void savedIndexNumbersEachCombinationOnce() {
+        SavedProperty<Boolean> runningProperty = SavedProperty.ofBoolean("running", false);
+        SavedProperty<Integer> levelProperty = SavedProperty.ofInteger("level", 3, 12, 7);
+        SavedProperty<Facing> facingProperty = SavedProperty.ofEnum("facing", Facing.SOUTH);
+        PropertyDefinition definition = define(runningProperty, levelProperty, facingProperty);
+        Set<Integer> indices = new HashSet<>();
+        for (boolean running : runningProperty.getValues()) {
+            for (int level : levelProperty.getValues()) {
+                for (Facing facing : facingProperty.getValues()) {
+                    Object[] values = { running, level, facing };
+                    int index = definition.encodeSavedValues(values);
+                    assertArrayEquals(values, definition.decodeSavedValues(index));
+                    indices.add(index);
+                }
+            }
+        }
+        int combinations = definition.countSavedCombinations();
+        assertEquals(combinations, indices.size());
+        assertThrows(IllegalArgumentException.class, () -> definition.decodeSavedValues(-1));
+        assertThrows(IllegalArgumentException.class, () -> definition.decodeSavedValues(combinations));
+    }
+
+    @Test
+    void valueNamesIdentifyOneValue() {
+        SavedProperty<Facing> property = SavedProperty.ofEnum("facing", Facing.NORTH);
+        for (Facing facing : Facing.values()) {
+            assertEquals(facing, property.findValue(property.getValueName(facing)));
+        }
+        assertThrows(IllegalArgumentException.class, () -> SavedProperty.ofEnum("unit", Unit.MB));
+    }
+
+    @Test
     void bitsCoverTheRangeFromLowestToHighest() {
         for (int lowest = 0; lowest < 16; lowest++) {
             for (int highest = lowest; highest < 16; highest++) {
@@ -55,6 +91,7 @@ class PropertyDefinitionTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> MetaProperty.ofEnum("facing", 0b11, Facing.NORTH, Facing.NORTH));
+        assertThrows(IllegalArgumentException.class, () -> SavedProperty.ofInteger("level", 3, 12, 2));
     }
 
     @Test
@@ -62,11 +99,14 @@ class PropertyDefinitionTest {
         MetaProperty<Boolean> running = MetaProperty.ofBoolean("running", 0b100);
         MetaProperty<Integer> overlapping = MetaProperty.ofInteger("level", 0, 1, 0b1100);
         assertThrows(IllegalArgumentException.class, () -> define(running, overlapping));
-        MetaProperty<Boolean> sameName = MetaProperty.ofBoolean("running", 0b1);
+        SavedProperty<Boolean> sameName = SavedProperty.ofBoolean("running", false);
         assertThrows(IllegalArgumentException.class, () -> define(running, sameName));
+        SavedProperty<Integer> low = SavedProperty.ofInteger("low", 1, BlockProperty.MAX_VALUES, 1);
+        SavedProperty<Integer> high = SavedProperty.ofInteger("high", 1, BlockProperty.MAX_VALUES, 1);
+        assertThrows(IllegalArgumentException.class, () -> define(low, high));
     }
 
-    private static PropertyDefinition define(MetaProperty<?>... properties) {
+    private static PropertyDefinition define(StateProperty<?>... properties) {
         PropertyDefinition.Builder builder = new PropertyDefinition.Builder("test:block");
         builder.add(properties);
         return builder.build();
@@ -85,5 +125,10 @@ class PropertyDefinitionTest {
         EAST,
         SOUTH,
         WEST
+    }
+
+    private enum Unit {
+        mB,
+        MB
     }
 }

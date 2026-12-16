@@ -1,8 +1,10 @@
 package com.gtnewhorizon.gtnhlib.api.blockstate;
 
+import net.minecraft.world.World;
+
 /**
- * Numbers block states for a mod that stores them in worlds. A mod registers one storage with
- * {@link BlockStates#registerStorage}.
+ * Numbers block states for a mod that stores them in worlds, and reads and writes the states of worlds. A mod registers
+ * one storage with {@link BlockStates#registerStorage}.
  */
 public interface IBlockStateStorage {
 
@@ -12,4 +14,9 @@ public interface IBlockStateStorage {
      * call {@link BlockStates}.
      */
     int addState(BlockState state);
+
+    BlockState getState(World world, int x, int y, int z);
+
+    /** Implements {@link BlockStates#setState}. */
+    boolean setState(World world, int x, int y, int z, BlockState state, int flags);
 }

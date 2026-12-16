@@ -7,8 +7,8 @@ import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 
 /**
- * {@code BlockState} pairs a block with one metadata value. {@link BlockStates} returns the same object for each
- * request of a pair, so states compare with {@code ==}.
+ * {@code BlockState} combines a block, one metadata value, and the values of the block's saved properties.
+ * {@link BlockStates} returns the same object for each request of a combination, so states compare with {@code ==}.
  *
  * <p>
  * A block ID without a registered block gets a state too. The state reads as {@link Blocks#air}, and keeps the block ID
@@ -25,21 +25,31 @@ public final class BlockState {
     private final int unregisteredBlockId;
     private final int metadata;
     private final PropertyDefinition definition;
+    // index i has the value of the definition's `SavedProperty` i
+    private final Object[] savedValues;
     private int storageId = NO_STORAGE_ID;
 
-    private BlockState(Block block, int unregisteredBlockId, int metadata, PropertyDefinition definition) {
+    private BlockState(Block block, int unregisteredBlockId, int metadata, PropertyDefinition definition,
+            Object[] savedValues) {
         this.block = block;
         this.unregisteredBlockId = unregisteredBlockId;
         this.metadata = metadata;
         this.definition = definition;
+        this.savedValues = savedValues;
     }
 
-    static BlockState createRegisteredState(Block block, int metadata, PropertyDefinition definition) {
-        return new BlockState(block, REGISTERED, metadata, definition);
+    static BlockState createRegisteredState(Block block, int metadata, PropertyDefinition definition,
+            Object[] savedValues) {
+        return new BlockState(block, REGISTERED, metadata, definition, savedValues);
     }
 
     static BlockState createUnregisteredState(int blockId, int metadata) {
-        return new BlockState(Blocks.air, blockId, metadata, PropertyDefinition.EMPTY);
+        return new BlockState(
+                Blocks.air,
+                blockId,
+                metadata,
+                PropertyDefinition.EMPTY,
+                PropertyDefinition.EMPTY.getSavedDefaults());
     }
 
     public Block getBlock() {
@@ -104,13 +114,50 @@ public final class BlockState {
         return property.writeState(this, value);
     }
 
-    /** @throws IllegalArgumentException if {@code metadata} is outside 0 to {@link BlockStates#MAX_METADATA} */
+    @SuppressWarnings("unchecked")
+    <T> T getSavedValue(SavedProperty<T> property) {
+        return (T) savedValues[definition.indexOfSaved(property)];
+    }
+
+    <T> BlockState withSavedValue(SavedProperty<T> property, T value) {
+        Object[] changedValues = savedValues.clone();
+        changedValues[definition.indexOfSaved(property)] = value;
+        return BlockStates.getState(block, metadata, changedValues);
+    }
+
+    /**
+     * Returns the state of this block with {@code metadata} and the same saved values.
+     *
+     * @throws IllegalArgumentException if {@code metadata} is outside 0 to {@link BlockStates#MAX_METADATA}
+     */
     public BlockState withMetadata(int metadata) {
         if (metadata == this.metadata) {
             return this;
         }
-        return isRegistered() ? BlockStates.getState(block, metadata)
+        return isRegistered() ? BlockStates.getState(block, metadata, savedValues)
                 : BlockStates.getState(unregisteredBlockId, metadata);
+    }
+
+    /**
+     * Returns the index of the saved values, from 0 to {@link PropertyDefinition#countSavedCombinations} minus 1. The
+     * index depends on the definition, so don't save the index in a world.
+     */
+    public int getSavedIndex() {
+        return definition.encodeSavedValues(savedValues);
+    }
+
+    /**
+     * Returns the state of this block and metadata with the saved values of {@code savedIndex}.
+     *
+     * @throws IllegalArgumentException if {@code savedIndex} is outside the range of {@link #getSavedIndex}
+     */
+    public BlockState withSavedIndex(int savedIndex) {
+        Object[] indexedValues = definition.decodeSavedValues(savedIndex);
+        return isRegistered() ? BlockStates.getState(block, metadata, indexedValues) : this;
+    }
+
+    Object[] getSavedValues() {
+        return savedValues;
     }
 
     /**
@@ -130,7 +177,7 @@ public final class BlockState {
      *
      * <pre>
      *     minecraft:wool@14
-     *     mymod:tank@8[running=true]
+     *     mymod:tank@8[running=true,level=5]
      *     unregistered:4021@0
      * </pre>
      */
