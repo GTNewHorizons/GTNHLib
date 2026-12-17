@@ -9,7 +9,11 @@ import net.minecraft.world.IBlockAccess;
 
 import com.google.common.collect.ImmutableList;
 
-/** Lists the properties of one block. */
+/**
+ * A {@code PropertyDefinition} is the list of the properties of one block. {@link BlockStates#getDefinition} and
+ * {@link BlockState#getDefinition} return the {@code PropertyDefinition} of a block. A block without properties has an
+ * empty one.
+ */
 public final class PropertyDefinition {
 
     static final PropertyDefinition EMPTY = new PropertyDefinition(
@@ -60,6 +64,10 @@ public final class PropertyDefinition {
         return !savedProperties.isEmpty();
     }
 
+    /**
+     * Returns how many combinations of {@link SavedProperty} values the block has. Two booleans and a number from 0 to
+     * 15 make 64. A block without a {@code SavedProperty} has 1.
+     */
     public int countSavedCombinations() {
         return savedCombinations;
     }
@@ -111,7 +119,15 @@ public final class PropertyDefinition {
         return savedValues;
     }
 
-    /** Collects the properties of one block. */
+    /**
+     * A block adds properties to a {@code Builder} in {@link IBlockWithProperties#defineProperties}. Each block gets
+     * one {@code Builder}. {@link #add} throws an {@link IllegalArgumentException} for:
+     * <ul>
+     * <li>two properties with the same name</li>
+     * <li>two {@link MetaProperty} objects that use the same metadata bit</li>
+     * <li>more than {@link Integer#MAX_VALUE} combinations of {@link SavedProperty} values</li>
+     * </ul>
+     */
     public static final class Builder {
 
         private final String blockName;
@@ -126,11 +142,7 @@ public final class PropertyDefinition {
             this.blockName = blockName;
         }
 
-        /**
-         * @throws IllegalArgumentException if two properties of the block have the same name, two {@link MetaProperty}
-         *                                  objects use the same bit, or the {@link SavedProperty} values have more than
-         *                                  {@link Integer#MAX_VALUE} combinations
-         */
+        /** @throws IllegalArgumentException for a property that {@link Builder} rejects */
         public void add(BlockProperty<?>... properties) {
             for (BlockProperty<?> property : properties) {
                 if (!names.add(property.getName())) {

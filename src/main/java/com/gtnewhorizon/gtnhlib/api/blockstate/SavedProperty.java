@@ -6,14 +6,33 @@ import java.util.function.Function;
 import com.google.common.collect.ImmutableList;
 
 /**
- * Data that a world stores beside the block and the metadata, with an {@link IBlockStateStorage}. The value is the
- * default value in these cases:
+ * A {@code SavedProperty} is a property saved in the world, separately from the metadata. An {@link IBlockStateStorage}
+ * stores the values. <a href="https://github.com/GTNewHorizons/Palettized">Palettized</a> does this, and if you use
+ * {@code SavedProperty} you must make Palettized a dependency. Without an {@link IBlockStateStorage}, GTNHLib throws an
+ * {@link IllegalStateException} when mod loading completes.
+ *
+ * <pre>
+ * 
+ * public static final SavedProperty&lt;ForgeDirection&gt; FACING = SavedProperty.ofEnum("facing", NORTH);
+ * </pre>
+ *
+ * The last argument is the default value. A block has the default value when:
  * <ul>
- * <li>{@code World.setBlock()} places the block or changes the metadata. {@link BlockStates#setState} sets the value,
- * and {@code World.setBlockMetadataWithNotify()} keeps the value.</li>
- * <li>The world was saved before the block had the property.</li>
- * <li>The property doesn't have the stored value. Worlds store the names of the property and the value, so a new name
- * is a new property or value.</li>
+ * <li>{@code World.setBlock()} placed the block or changed the metadata. To set a value, call
+ * {@link BlockStates#setState} or {@link BlockStates#setValue}. {@code World.setBlockMetadataWithNotify()} keeps the
+ * value.</li>
+ * <li>the world was saved before the block had the property</li>
+ * <li>the saved value isn't a value of the property. Worlds save the property and the value by name, so a renamed
+ * property or value reads as the default.</li>
+ * </ul>
+ *
+ * <p>
+ * Each method that creates a property throws an {@link IllegalArgumentException} for:
+ * <ul>
+ * <li>a name that isn't lowercase letters, digits and underscores</li>
+ * <li>a default value that isn't a value of the property</li>
+ * <li>an empty range, or more than {@link #MAX_VALUES} values</li>
+ * <li>an enum with two constants that have the same lowercase name</li>
  * </ul>
  */
 public final class SavedProperty<T> extends StateProperty<T> {
@@ -28,16 +47,12 @@ public final class SavedProperty<T> extends StateProperty<T> {
         }
     }
 
-    /** @throws IllegalArgumentException if {@code name} isn't lowercase letters, digits and underscores */
+    /** @throws IllegalArgumentException for an argument that {@link SavedProperty} rejects */
     public static SavedProperty<Boolean> ofBoolean(String name, boolean defaultValue) {
         return new SavedProperty<>(name, BOOLEANS, String::valueOf, defaultValue);
     }
 
-    /**
-     * @throws IllegalArgumentException if {@code name} isn't lowercase letters, digits and underscores, the range is
-     *                                  empty or has more than {@link #MAX_VALUES} values, or {@code defaultValue} is
-     *                                  outside the range
-     */
+    /** @throws IllegalArgumentException for an argument that {@link SavedProperty} rejects */
     public static SavedProperty<Integer> ofInteger(String name, int min, int max, int defaultValue) {
         return new SavedProperty<>(name, listIntegers(name, min, max), String::valueOf, defaultValue);
     }
@@ -45,9 +60,7 @@ public final class SavedProperty<T> extends StateProperty<T> {
     /**
      * Returns a property with each constant of the enum of {@code defaultValue}.
      *
-     * @throws IllegalArgumentException if {@code name} isn't lowercase letters, digits and underscores, or the enum has
-     *                                  more than {@link #MAX_VALUES} constants, or two constants with the same
-     *                                  lowercase name
+     * @throws IllegalArgumentException for an argument that {@link SavedProperty} rejects
      */
     public static <E extends Enum<E>> SavedProperty<E> ofEnum(String name, E defaultValue) {
         List<E> constants = ImmutableList.copyOf(defaultValue.getDeclaringClass().getEnumConstants());

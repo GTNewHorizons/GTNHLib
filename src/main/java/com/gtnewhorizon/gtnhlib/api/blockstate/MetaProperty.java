@@ -5,8 +5,29 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * A name for bits of the metadata. The value at index {@code i} of {@link #getValues} is the bit value {@code i}. A bit
- * value without a value of the property reads as the first value.
+ * A {@code MetaProperty} is a property stored in the metadata of a block.
+ *
+ * <pre>
+ * 
+ * public static final MetaProperty&lt;ForgeDirection&gt; FACING = MetaProperty
+ *         .ofEnum("facing", 0b0011, NORTH, EAST, SOUTH, WEST);
+ * </pre>
+ *
+ * {@code FACING} is bits 0 and 1 of the metadata. The values are numbered in the order given: 0 is north, 1 is east, 2
+ * is south, and 3 is west. A number without a value, such as 3 for a property with three values, reads as the first
+ * value.
+ *
+ * <p>
+ * {@link #bits} returns the mask for a range of bits. {@code MetaProperty.bits(0, 1)} is {@code 0b0011}.
+ *
+ * <p>
+ * Each method that creates a property throws an {@link IllegalArgumentException} for:
+ * <ul>
+ * <li>a name that isn't lowercase letters, digits and underscores</li>
+ * <li>a mask that isn't one unbroken run of metadata bits, such as {@code 0b0101}</li>
+ * <li>more values than the mask has room for</li>
+ * <li>an empty list of values, or the same value twice</li>
+ * </ul>
  */
 public final class MetaProperty<T> extends StateProperty<T> {
 
@@ -42,34 +63,28 @@ public final class MetaProperty<T> extends StateProperty<T> {
     }
 
     /**
-     * Returns a property that is {@code false} for the bit value 0 and {@code true} for the bit value 1.
+     * Returns a property with {@code false} stored as 0 and {@code true} stored as 1.
      *
-     * @throws IllegalArgumentException if {@code name} isn't lowercase letters, digits and underscores, or {@code mask}
-     *                                  isn't one run of bits of {@link BlockStates#MAX_METADATA}
+     * @throws IllegalArgumentException for an argument that {@link MetaProperty} rejects
      */
     public static MetaProperty<Boolean> ofBoolean(String name, int mask) {
         return new MetaProperty<>(name, mask, BOOLEANS, String::valueOf);
     }
 
     /**
-     * Returns a property that is {@code min} for the bit value 0.
+     * Returns a property with the whole numbers from {@code min} to {@code max}. {@code min} is stored as 0.
      *
-     * @throws IllegalArgumentException if {@code name} isn't lowercase letters, digits and underscores, {@code mask}
-     *                                  isn't one run of bits of {@link BlockStates#MAX_METADATA}, or the range is empty
-     *                                  or has more values than {@code mask}
+     * @throws IllegalArgumentException for an argument that {@link MetaProperty} rejects
      */
     public static MetaProperty<Integer> ofInteger(String name, int min, int max, int mask) {
         return new MetaProperty<>(name, mask, listIntegers(name, min, max), String::valueOf);
     }
 
     /**
-     * Returns a property that is {@code valuesByBits[i]} for the bit value {@code i}. Constants of the enum that aren't
-     * in {@code valuesByBits} aren't values of the property.
+     * Returns a property with {@code valuesByBits[i]} stored as {@code i}. Constants of the enum that aren't in
+     * {@code valuesByBits} aren't values of the property.
      *
-     * @throws IllegalArgumentException if {@code name} isn't lowercase letters, digits and underscores, {@code mask}
-     *                                  isn't one run of bits of {@link BlockStates#MAX_METADATA}, or
-     *                                  {@code valuesByBits} is empty, has a constant twice, or has more values than
-     *                                  {@code mask}
+     * @throws IllegalArgumentException for an argument that {@link MetaProperty} rejects
      */
     @SafeVarargs
     public static <E extends Enum<E>> MetaProperty<E> ofEnum(String name, int mask, E... valuesByBits) {

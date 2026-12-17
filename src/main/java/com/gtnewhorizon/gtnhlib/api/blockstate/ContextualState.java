@@ -8,9 +8,18 @@ import java.util.StringJoiner;
 import net.minecraft.world.IBlockAccess;
 
 /**
- * {@code ContextualState} combines a {@link BlockState} and a value for each {@link ContextualProperty} of the block at
- * one position. {@link BlockStates#getContextualState} reads the values once, so the object doesn't change when a
- * neighbor changes. Compare with {@link #equals}.
+ * A {@code ContextualState} is the {@link BlockState} at a position and the value of each {@link ContextualProperty} of
+ * the block, read once:
+ *
+ * <pre>
+ * 
+ * ContextualState fence = BlockStates.getContextualState(world, x, y, z);
+ * boolean north = fence.get(NORTH);
+ * boolean east = fence.get(EAST);
+ * </pre>
+ *
+ * Use it to read several contextual values of one block, such as in a renderer. The values don't change when the world
+ * changes. Unlike a {@link BlockState}, compare two with {@link #equals}.
  */
 public final class ContextualState {
 
@@ -31,7 +40,12 @@ public final class ContextualState {
         return state;
     }
 
-    /** @throws IllegalArgumentException if the block doesn't have {@code property} */
+    /**
+     * Returns the value of {@code property}. Use {@link BlockState#hasProperty} to verify that the block has the
+     * property.
+     *
+     * @throws IllegalArgumentException if the block doesn't have {@code property}
+     */
     @SuppressWarnings("unchecked")
     public <T> T get(BlockProperty<T> property) {
         if (property instanceof StateProperty) {
@@ -41,7 +55,11 @@ public final class ContextualState {
         return (T) contextualValues[state.getDefinition().indexOfContextual(property)];
     }
 
-    /** @throws IllegalArgumentException if the block doesn't have {@code property} */
+    /**
+     * Returns the text for the value of {@code property}, such as {@code east}.
+     *
+     * @throws IllegalArgumentException if the block doesn't have {@code property}
+     */
     public <T> String getValueName(BlockProperty<T> property) {
         return property.getValueName(get(property));
     }
@@ -57,7 +75,13 @@ public final class ContextualState {
         return Objects.hash(state, Arrays.hashCode(contextualValues));
     }
 
-    /** Returns the state and the contextual values, such as {@code mymod:fence@0+[north=true]}. */
+    /**
+     * Returns the {@code BlockState} and the contextual values:
+     *
+     * <pre>
+     *     mymod:fence@0+[north=true,east=false]
+     * </pre>
+     */
     @Override
     public String toString() {
         List<ContextualProperty<?>> properties = state.getDefinition().getContextualProperties();

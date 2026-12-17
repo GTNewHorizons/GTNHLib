@@ -13,17 +13,25 @@ import net.minecraft.world.IBlockAccess;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 
-/** Names a property of a block, and lists the values. Properties compare by {@code ==}. */
+/**
+ * A {@code BlockProperty} has a name and a list of values, such as {@code facing} with north, east, south, and west.
+ * There are three kinds, and they differ in where the value comes from:
+ * <ul>
+ * <li>A {@link MetaProperty} is stored in the metadata of a block.</li>
+ * <li>A {@link SavedProperty} is saved in the world, separately from the metadata.</li>
+ * <li>A {@link ContextualProperty} has an {@link IContextualReader}, which computes the value.</li>
+ * </ul>
+ *
+ * <p>
+ * {@link BlockStates#getValue} reads each kind. Two properties with the same name are different properties, so keep
+ * each property in a static field and pass that field wherever the property is used.
+ */
 public abstract class BlockProperty<T> {
 
     public static final int MAX_VALUES = 1 << 16;
 
     static final List<Boolean> BOOLEANS = ImmutableList.of(false, true);
 
-    // matches:
-    // `fluid_level`
-    // rejects:
-    // `Fluid Level`
     private static final Pattern NAME = Pattern.compile("[a-z0-9_]+");
 
     private final String name;
@@ -130,7 +138,11 @@ public abstract class BlockProperty<T> {
         return index != null ? index : -1;
     }
 
-    /** @throws IllegalArgumentException if the property doesn't have {@code value} */
+    /**
+     * Returns the text for {@code value} in saves and messages, such as {@code east} for {@code EAST}.
+     *
+     * @throws IllegalArgumentException if the property doesn't have {@code value}
+     */
     public String getValueName(T value) {
         if (unlistedNamer != null) {
             return unlistedNamer.apply(value);
@@ -148,7 +160,7 @@ public abstract class BlockProperty<T> {
         return valueByName.get(valueName);
     }
 
-    /** Returns the value for a block with the property. {@code state} is the state at the position. */
+    /** Returns the value for a block with the property. {@code state} is the {@code BlockState} at the position. */
     abstract T read(IBlockAccess access, int x, int y, int z, BlockState state);
 
     IllegalArgumentException rejectValue(Object value) {
