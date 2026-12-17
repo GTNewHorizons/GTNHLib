@@ -83,7 +83,7 @@ public final class BlockState {
         return property.readState(this);
     }
 
-    private void checkProperty(StateProperty<?> property) {
+    void checkProperty(BlockProperty<?> property) {
         if (!definition.hasProperty(property)) {
             throw new IllegalArgumentException(
                     "Block state " + this
@@ -91,6 +91,8 @@ public final class BlockState {
                             + property.getName()
                             + "' (expected one of "
                             + definition.getStateProperties()
+                            + " or "
+                            + definition.getContextualProperties()
                             + ")");
         }
     }

@@ -5,20 +5,27 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import net.minecraft.world.IBlockAccess;
+
 import com.google.common.collect.ImmutableList;
 
 /** Lists the properties of one block. */
 public final class PropertyDefinition {
 
-    static final PropertyDefinition EMPTY = new PropertyDefinition(ImmutableList.of(), ImmutableList.of(), 1);
+    static final PropertyDefinition EMPTY = new PropertyDefinition(
+            ImmutableList.of(),
+            ImmutableList.of(),
+            1,
+            ImmutableList.of());
 
     private final List<StateProperty<?>> stateProperties;
     private final List<SavedProperty<?>> savedProperties;
     private final Object[] savedDefaults;
     private final int savedCombinations;
+    private final List<ContextualProperty<?>> contextualProperties;
 
     private PropertyDefinition(List<MetaProperty<?>> metaProperties, List<SavedProperty<?>> savedProperties,
-            int savedCombinations) {
+            int savedCombinations, List<ContextualProperty<?>> contextualProperties) {
         this.stateProperties = ImmutableList.<StateProperty<?>>builder().addAll(metaProperties).addAll(savedProperties)
                 .build();
         this.savedProperties = ImmutableList.copyOf(savedProperties);
@@ -27,6 +34,7 @@ public final class PropertyDefinition {
             savedDefaults[i] = savedProperties.get(i).getDefaultValue();
         }
         this.savedCombinations = savedCombinations;
+        this.contextualProperties = ImmutableList.copyOf(contextualProperties);
     }
 
     /** Returns the {@link MetaProperty} list in definition order, then the {@link SavedProperty} list. */
@@ -39,8 +47,13 @@ public final class PropertyDefinition {
         return savedProperties;
     }
 
-    public boolean hasProperty(StateProperty<?> property) {
-        return stateProperties.contains(property);
+    /** Returns the properties in definition order. */
+    public List<ContextualProperty<?>> getContextualProperties() {
+        return contextualProperties;
+    }
+
+    public boolean hasProperty(BlockProperty<?> property) {
+        return stateProperties.contains(property) || contextualProperties.contains(property);
     }
 
     public boolean hasSavedProperties() {
@@ -53,6 +66,18 @@ public final class PropertyDefinition {
 
     int indexOfSaved(SavedProperty<?> property) {
         return savedProperties.indexOf(property);
+    }
+
+    int indexOfContextual(BlockProperty<?> property) {
+        return contextualProperties.indexOf(property);
+    }
+
+    Object[] readContextualValues(IBlockAccess access, int x, int y, int z, BlockState state) {
+        Object[] values = new Object[contextualProperties.size()];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = contextualProperties.get(i).read(access, x, y, z, state);
+        }
+        return values;
     }
 
     // states share the array, so callers don't write into it
@@ -92,6 +117,7 @@ public final class PropertyDefinition {
         private final String blockName;
         private final List<MetaProperty<?>> metaProperties = new ArrayList<>();
         private final List<SavedProperty<?>> savedProperties = new ArrayList<>();
+        private final List<ContextualProperty<?>> contextualProperties = new ArrayList<>();
         private final Set<String> names = new HashSet<>();
         private int usedBits;
         private int savedCombinations = 1;
@@ -105,15 +131,17 @@ public final class PropertyDefinition {
          *                                  objects use the same bit, or the {@link SavedProperty} values have more than
          *                                  {@link Integer#MAX_VALUE} combinations
          */
-        public void add(StateProperty<?>... properties) {
-            for (StateProperty<?> property : properties) {
+        public void add(BlockProperty<?>... properties) {
+            for (BlockProperty<?> property : properties) {
                 if (!names.add(property.getName())) {
                     throw reject(property, "is a second property with this name");
                 }
                 if (property instanceof MetaProperty<?>meta) {
                     addMeta(meta);
+                } else if (property instanceof SavedProperty<?>saved) {
+                    addSaved(saved);
                 } else {
-                    addSaved((SavedProperty<?>) property);
+                    contextualProperties.add((ContextualProperty<?>) property);
                 }
             }
         }
@@ -147,7 +175,8 @@ public final class PropertyDefinition {
         }
 
         PropertyDefinition build() {
-            return names.isEmpty() ? EMPTY : new PropertyDefinition(metaProperties, savedProperties, savedCombinations);
+            return names.isEmpty() ? EMPTY
+                    : new PropertyDefinition(metaProperties, savedProperties, savedCombinations, contextualProperties);
         }
     }
 }

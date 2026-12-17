@@ -106,7 +106,25 @@ class PropertyDefinitionTest {
         assertThrows(IllegalArgumentException.class, () -> define(low, high));
     }
 
-    private static PropertyDefinition define(StateProperty<?>... properties) {
+    @Test
+    void contextualReaderReturnsAValueOfTheProperty() {
+        ContextualProperty<Integer> level = ContextualProperty.ofInteger("level", 3, 12, (access, x, y, z, state) -> x);
+        for (int value : level.getValues()) {
+            assertEquals(value, level.read(null, value, 0, 0, null));
+        }
+        assertThrows(IllegalStateException.class, () -> level.read(null, 2, 0, 0, null));
+        assertThrows(IllegalStateException.class, () -> level.read(null, 13, 0, 0, null));
+    }
+
+    @Test
+    void unlistedPropertyAcceptsEachValueButNull() {
+        ContextualProperty<String> plant = ContextualProperty
+                .ofUnlisted("plant", name -> name, (access, x, y, z, state) -> x == 0 ? null : "fern" + x);
+        assertEquals("fern1", plant.read(null, 1, 0, 0, null));
+        assertThrows(IllegalStateException.class, () -> plant.read(null, 0, 0, 0, null));
+    }
+
+    private static PropertyDefinition define(BlockProperty<?>... properties) {
         PropertyDefinition.Builder builder = new PropertyDefinition.Builder("test:block");
         builder.add(properties);
         return builder.build();

@@ -8,6 +8,8 @@ import java.util.regex.Pattern;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.world.IBlockAccess;
+
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 
@@ -29,6 +31,9 @@ public abstract class BlockProperty<T> {
     private final Map<T, Integer> indexByValue;
     private final Map<T, String> nameByValue;
     private final Map<String, T> valueByName;
+    // null for a property that lists its values
+    @Nullable
+    private final Function<T, String> unlistedNamer;
 
     // the subclasses are in this package, so other code can't add a kind of property
     BlockProperty(String name, List<T> values, Function<T, String> valueNamer) {
@@ -61,6 +66,17 @@ public abstract class BlockProperty<T> {
         this.nameByValue = names.build();
         // throws when two enum constants have the same lowercase name
         this.valueByName = valuesByName.build();
+        this.unlistedNamer = null;
+    }
+
+    BlockProperty(String name, Function<T, String> unlistedNamer) {
+        checkName(name);
+        this.name = name;
+        this.values = ImmutableList.of();
+        this.indexByValue = ImmutableMap.of();
+        this.nameByValue = ImmutableMap.of();
+        this.valueByName = ImmutableMap.of();
+        this.unlistedNamer = unlistedNamer;
     }
 
     private static void checkName(String name) {
@@ -98,8 +114,14 @@ public abstract class BlockProperty<T> {
         return name;
     }
 
+    /** Returns the values in index order, or an empty list for an unlisted property. */
     public List<T> getValues() {
         return values;
+    }
+
+    /** Returns whether the property accepts any value of its type, as {@link ContextualProperty#ofUnlisted} does. */
+    public boolean isUnlisted() {
+        return unlistedNamer != null;
     }
 
     /** Returns the index of {@code value} in {@link #getValues}, or -1 for a value the property doesn't have. */
@@ -110,6 +132,9 @@ public abstract class BlockProperty<T> {
 
     /** @throws IllegalArgumentException if the property doesn't have {@code value} */
     public String getValueName(T value) {
+        if (unlistedNamer != null) {
+            return unlistedNamer.apply(value);
+        }
         String valueName = nameByValue.get(value);
         if (valueName == null) {
             throw rejectValue(value);
@@ -117,11 +142,14 @@ public abstract class BlockProperty<T> {
         return valueName;
     }
 
-    /** Returns the value whose {@link #getValueName} is {@code valueName}, or null. */
+    /** Returns the listed value whose {@link #getValueName} is {@code valueName}, or null. */
     @Nullable
     public T findValue(String valueName) {
         return valueByName.get(valueName);
     }
+
+    /** Returns the value for a block with the property. {@code state} is the state at the position. */
+    abstract T read(IBlockAccess access, int x, int y, int z, BlockState state);
 
     IllegalArgumentException rejectValue(Object value) {
         return new IllegalArgumentException(

@@ -12,6 +12,7 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 
@@ -158,11 +159,35 @@ public final class BlockStates {
 
     /**
      * Returns the value of {@code property} at a position.
+     * {@link #getValue(IBlockAccess, int, int, int, BlockProperty, Object)} lists the methods of a block that need a
+     * fallback.
      *
      * @throws IllegalArgumentException if the block at the position doesn't have {@code property}
+     * @throws IllegalStateException    if the reader of a {@link ContextualProperty} returns a value that the property
+     *                                  doesn't have
      */
-    public static <T> T getValue(World world, int x, int y, int z, StateProperty<T> property) {
-        return getState(world, x, y, z).get(property);
+    public static <T> T getValue(IBlockAccess access, int x, int y, int z, BlockProperty<T> property) {
+        BlockState state = getState(access, x, y, z);
+        state.checkProperty(property);
+        return property.read(access, x, y, z, state);
+    }
+
+    /**
+     * Returns the value of {@code property} at a position, or {@code fallback} when the block at the position doesn't
+     * have the property. The game calls some methods of a block with a position that has another block:
+     * <ul>
+     * <li>{@code colorMultiplier()} and other render methods, while a piston moves the block</li>
+     * <li>{@code breakBlock()}, after the game sets the new block. {@code onBlockPreDestroy()} can still read the
+     * value.</li>
+     * <li>{@code getDrops()}, after a player breaks the block</li>
+     * </ul>
+     *
+     * @throws IllegalStateException if the reader of a {@link ContextualProperty} returns a value that the property
+     *                               doesn't have
+     */
+    public static <T> T getValue(IBlockAccess access, int x, int y, int z, BlockProperty<T> property, T fallback) {
+        BlockState state = getState(access, x, y, z);
+        return state.getDefinition().hasProperty(property) ? property.read(access, x, y, z, state) : fallback;
     }
 
     /**
@@ -178,12 +203,15 @@ public final class BlockStates {
     }
 
     /**
-     * Returns the state at a position. The state has the default saved values in a world that doesn't store its blocks
-     * in chunks.
+     * Returns the state at a position. The state has the default saved values unless {@code access} is an
+     * {@link IBlockStateAccess} or a {@link World} that stores its blocks in chunks.
      */
-    public static BlockState getState(World world, int x, int y, int z) {
-        BlockState stored = findStoredState(world, x, y, z);
-        return stored != null ? stored : getState(world.getBlock(x, y, z), world.getBlockMetadata(x, y, z));
+    public static BlockState getState(IBlockAccess access, int x, int y, int z) {
+        if (access instanceof IBlockStateAccess stateAccess) {
+            return stateAccess.gtnhlib$getState(x, y, z);
+        }
+        BlockState stored = access instanceof World world ? findStoredState(world, x, y, z) : null;
+        return stored != null ? stored : getState(access.getBlock(x, y, z), access.getBlockMetadata(x, y, z));
     }
 
     /** Returns the storage's state, or null without a storage or in a world that doesn't store its blocks in chunks. */
@@ -199,6 +227,15 @@ public final class BlockStates {
         boolean isWorldState = world instanceof WorldServer || (stored.getBlock() == world.getBlock(x, y, z)
                 && stored.getMetadata() == world.getBlockMetadata(x, y, z));
         return isWorldState ? stored : null;
+    }
+
+    /**
+     * Returns the state at a position with the values of the contextual properties.
+     *
+     * @throws IllegalStateException if a reader returns a value that its property doesn't have
+     */
+    public static ContextualState getContextualState(IBlockAccess access, int x, int y, int z) {
+        return ContextualState.read(access, x, y, z, getState(access, x, y, z));
     }
 
     /**
