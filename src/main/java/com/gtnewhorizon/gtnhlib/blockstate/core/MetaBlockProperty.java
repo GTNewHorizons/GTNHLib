@@ -20,12 +20,19 @@ public interface MetaBlockProperty<T> extends BlockProperty<T> {
     @Override
     default boolean appliesTo(IBlockAccess world, int x, int y, int z, Block block, int meta,
             @Nullable TileEntity tile) {
-        return appliesTo(meta);
+        return appliesTo(block, meta);
     }
 
     @Override
     default boolean appliesTo(ItemStack stack, Item item, int meta) {
         return appliesTo(item.getMetadata(meta));
+    }
+
+    /// Whether this property applies to the block with this meta. Override this instead of the world variant when the
+    /// check only needs the block, so
+    /// [com.gtnewhorizon.gtnhlib.blockstate.registry.BlockPropertyRegistry#isOutdated] can use it without a world.
+    default boolean appliesTo(Block block, int meta) {
+        return appliesTo(meta);
     }
 
     default boolean appliesTo(int meta) {
