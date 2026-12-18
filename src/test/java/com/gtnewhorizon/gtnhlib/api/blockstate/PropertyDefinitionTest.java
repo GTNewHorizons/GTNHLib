@@ -1,0 +1,155 @@
+package com.gtnewhorizon.gtnhlib.api.blockstate;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.HashSet;
+import java.util.Random;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+/** Checks how properties convert values to metadata bits, saved indexes, and names, and which values they reject. */
+class PropertyDefinitionTest {
+
+    @Test
+    void metaWriteThenReadReturnsTheValueAndKeepsOtherBits() {
+        MetaProperty<Boolean> running = MetaProperty.ofBoolean("running", MetaProperty.bit(0));
+        MetaProperty<Integer> level = MetaProperty.ofInteger("level", 3, 12, MetaProperty.bits(1, 4));
+        MetaProperty<Facing> facing = MetaProperty
+                .ofEnum("facing", MetaProperty.bits(14, 15), Facing.WEST, Facing.NORTH, Facing.SOUTH);
+        Random random = new Random(1);
+        int[] boundaries = { 0, BlockStates.MAX_METADATA };
+        for (int trial = 0; trial < 1000; trial++) {
+            int metadata = trial < boundaries.length ? boundaries[trial] : random.nextInt(BlockStates.MAX_METADATA + 1);
+            assertRoundTrip(running, metadata);
+            assertRoundTrip(level, metadata);
+            assertRoundTrip(facing, metadata);
+        }
+    }
+
+    @Test
+    void metaBitsWithoutAValueReadAsTheFirstValue() {
+        final int FIRST = 3;
+        final int LAST = 5;
+        MetaProperty<Integer> level = MetaProperty.ofInteger("level", FIRST, LAST, 0b11);
+        assertEquals(LAST, level.read(0b10));
+        assertEquals(FIRST, level.read(0b11));
+    }
+
+    @Test
+    void savedIndexNumbersEachCombinationOnce() {
+        SavedProperty<Boolean> runningProperty = SavedProperty.ofBoolean("running", false);
+        SavedProperty<Integer> levelProperty = SavedProperty.ofInteger("level", 3, 12, 7);
+        SavedProperty<Facing> facingProperty = SavedProperty.ofEnum("facing", Facing.SOUTH);
+        PropertyDefinition definition = define(runningProperty, levelProperty, facingProperty);
+        Set<Integer> indices = new HashSet<>();
+        for (boolean running : runningProperty.getValues()) {
+            for (int level : levelProperty.getValues()) {
+                for (Facing facing : facingProperty.getValues()) {
+                    Object[] values = { running, level, facing };
+                    int index = definition.encodeSavedValues(values);
+                    assertArrayEquals(values, definition.decodeSavedValues(index));
+                    indices.add(index);
+                }
+            }
+        }
+        int combinations = definition.countSavedCombinations();
+        assertEquals(combinations, indices.size());
+        assertThrows(IllegalArgumentException.class, () -> definition.decodeSavedValues(-1));
+        assertThrows(IllegalArgumentException.class, () -> definition.decodeSavedValues(combinations));
+    }
+
+    @Test
+    void valueNamesIdentifyOneValue() {
+        SavedProperty<Facing> property = SavedProperty.ofEnum("facing", Facing.NORTH);
+        for (Facing facing : Facing.values()) {
+            assertEquals(facing, property.findValue(property.getValueName(facing)));
+        }
+        assertThrows(IllegalArgumentException.class, () -> SavedProperty.ofEnum("unit", Unit.MB));
+    }
+
+    @Test
+    void bitsCoverTheRangeFromLowestToHighest() {
+        for (int lowest = 0; lowest < 16; lowest++) {
+            for (int highest = lowest; highest < 16; highest++) {
+                int mask = MetaProperty.bits(lowest, highest);
+                assertEquals(highest - lowest + 1, Integer.bitCount(mask));
+                assertEquals(lowest, Integer.numberOfTrailingZeros(mask));
+            }
+        }
+        assertThrows(IllegalArgumentException.class, () -> MetaProperty.bits(3, 2));
+        assertThrows(IllegalArgumentException.class, () -> MetaProperty.bit(16));
+    }
+
+    @Test
+    void propertyRejectsValuesThatItCantStore() {
+        assertThrows(IllegalArgumentException.class, () -> MetaProperty.ofInteger("level", 3, 12, 0b111));
+        assertThrows(IllegalArgumentException.class, () -> MetaProperty.ofInteger("level", 3, 12, 0b1011_0000));
+        assertThrows(IllegalArgumentException.class, () -> MetaProperty.ofBoolean("running", 0x1_0000));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> MetaProperty.ofEnum("facing", 0b11, Facing.NORTH, Facing.NORTH));
+        assertThrows(IllegalArgumentException.class, () -> SavedProperty.ofInteger("level", 3, 12, 2));
+    }
+
+    @Test
+    void blockRejectsPropertiesThatClash() {
+        MetaProperty<Boolean> running = MetaProperty.ofBoolean("running", 0b100);
+        MetaProperty<Integer> overlapping = MetaProperty.ofInteger("level", 0, 1, 0b1100);
+        assertThrows(IllegalArgumentException.class, () -> define(running, overlapping));
+        SavedProperty<Boolean> sameName = SavedProperty.ofBoolean("running", false);
+        assertThrows(IllegalArgumentException.class, () -> define(running, sameName));
+        final int HALF_BITS_VALUES = 1 << 8;
+        SavedProperty<Integer> low = SavedProperty.ofInteger("low", 1, HALF_BITS_VALUES, 1);
+        SavedProperty<Integer> high = SavedProperty.ofInteger("high", 1, HALF_BITS_VALUES, 1);
+        SavedProperty<Integer> tooHigh = SavedProperty.ofInteger("high", 1, HALF_BITS_VALUES + 1, 1);
+        assertEquals(PropertyDefinition.MAX_SAVED_COMBINATIONS, define(low, high).countSavedCombinations());
+        assertThrows(IllegalArgumentException.class, () -> define(low, tooHigh));
+    }
+
+    @Test
+    void contextualReaderReturnsAValueOfTheProperty() {
+        ContextualProperty<Integer> level = ContextualProperty.ofInteger("level", 3, 12, (access, x, y, z, state) -> x);
+        for (int value : level.getValues()) {
+            assertEquals(value, level.read(null, value, 0, 0, null));
+        }
+        assertThrows(IllegalStateException.class, () -> level.read(null, 2, 0, 0, null));
+        assertThrows(IllegalStateException.class, () -> level.read(null, 13, 0, 0, null));
+    }
+
+    @Test
+    void unlistedPropertyAcceptsEachValueButNull() {
+        ContextualProperty<String> plant = ContextualProperty
+                .ofUnlisted("plant", name -> name, (access, x, y, z, state) -> x == 0 ? null : "fern" + x);
+        assertEquals("fern1", plant.read(null, 1, 0, 0, null));
+        assertThrows(IllegalStateException.class, () -> plant.read(null, 0, 0, 0, null));
+    }
+
+    private static PropertyDefinition define(BlockProperty<?>... properties) {
+        PropertyDefinition.Builder builder = new PropertyDefinition.Builder("test:block");
+        builder.add(properties);
+        return builder.build();
+    }
+
+    private static <T> void assertRoundTrip(MetaProperty<T> property, int metadata) {
+        for (T value : property.getValues()) {
+            int written = property.write(metadata, value);
+            assertEquals(value, property.read(written));
+            assertEquals(metadata & ~property.getMask(), written & ~property.getMask());
+        }
+    }
+
+    private enum Facing {
+        NORTH,
+        EAST,
+        SOUTH,
+        WEST
+    }
+
+    private enum Unit {
+        mB,
+        MB
+    }
+}
