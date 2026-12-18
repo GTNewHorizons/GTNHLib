@@ -101,9 +101,12 @@ class PropertyDefinitionTest {
         assertThrows(IllegalArgumentException.class, () -> define(running, overlapping));
         SavedProperty<Boolean> sameName = SavedProperty.ofBoolean("running", false);
         assertThrows(IllegalArgumentException.class, () -> define(running, sameName));
-        SavedProperty<Integer> low = SavedProperty.ofInteger("low", 1, BlockProperty.MAX_VALUES, 1);
-        SavedProperty<Integer> high = SavedProperty.ofInteger("high", 1, BlockProperty.MAX_VALUES, 1);
-        assertThrows(IllegalArgumentException.class, () -> define(low, high));
+        final int HALF_BITS_VALUES = 1 << 8;
+        SavedProperty<Integer> low = SavedProperty.ofInteger("low", 1, HALF_BITS_VALUES, 1);
+        SavedProperty<Integer> high = SavedProperty.ofInteger("high", 1, HALF_BITS_VALUES, 1);
+        SavedProperty<Integer> tooHigh = SavedProperty.ofInteger("high", 1, HALF_BITS_VALUES + 1, 1);
+        assertEquals(PropertyDefinition.MAX_SAVED_COMBINATIONS, define(low, high).countSavedCombinations());
+        assertThrows(IllegalArgumentException.class, () -> define(low, tooHigh));
     }
 
     @Test

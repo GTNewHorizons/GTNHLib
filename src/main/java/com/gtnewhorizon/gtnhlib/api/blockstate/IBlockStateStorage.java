@@ -2,6 +2,8 @@ package com.gtnewhorizon.gtnhlib.api.blockstate;
 
 import net.minecraft.world.World;
 
+import org.jetbrains.annotations.ApiStatus;
+
 /**
  * An {@code IBlockStateStorage} stores the {@link BlockState} of each block in a world, with the {@link SavedProperty}
  * values. Palettized implements it. A mod that only uses block properties doesn't need this interface.
@@ -10,6 +12,7 @@ import net.minecraft.world.World;
  * One mod registers one {@code IBlockStateStorage} with {@link BlockStates#registerStorage} in preInit.
  * {@link BlockStates} then calls these methods.
  */
+@ApiStatus.Internal
 public interface IBlockStateStorage {
 
     /**

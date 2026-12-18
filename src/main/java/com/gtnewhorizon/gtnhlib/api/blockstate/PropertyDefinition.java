@@ -16,6 +16,8 @@ import com.google.common.collect.ImmutableList;
  */
 public final class PropertyDefinition {
 
+    public static final int MAX_SAVED_COMBINATIONS = 1 << 16;
+
     static final PropertyDefinition EMPTY = new PropertyDefinition(
             ImmutableList.of(),
             ImmutableList.of(),
@@ -125,7 +127,7 @@ public final class PropertyDefinition {
      * <ul>
      * <li>two properties with the same name</li>
      * <li>two {@link MetaProperty} objects that use the same metadata bit</li>
-     * <li>more than {@link Integer#MAX_VALUE} combinations of {@link SavedProperty} values</li>
+     * <li>more than {@link #MAX_SAVED_COMBINATIONS} combinations of {@link SavedProperty} values</li>
      * </ul>
      */
     public static final class Builder {
@@ -169,12 +171,12 @@ public final class PropertyDefinition {
 
         private void addSaved(SavedProperty<?> property) {
             long combinations = (long) savedCombinations * property.getValues().size();
-            if (combinations > Integer.MAX_VALUE) {
+            if (combinations > MAX_SAVED_COMBINATIONS) {
                 throw reject(
                         property,
                         "makes " + combinations
                                 + " combinations of saved values (expected at most "
-                                + Integer.MAX_VALUE
+                                + MAX_SAVED_COMBINATIONS
                                 + ")");
             }
             savedCombinations = (int) combinations;

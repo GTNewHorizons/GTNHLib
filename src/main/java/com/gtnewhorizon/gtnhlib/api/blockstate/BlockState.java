@@ -6,6 +6,8 @@ import java.util.StringJoiner;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 
+import org.jetbrains.annotations.ApiStatus;
+
 /**
  * A {@code BlockState} is one combination of a block, metadata, and a value for each {@link SavedProperty}. The
  * metadata encodes the value of each {@link MetaProperty}.
@@ -155,6 +157,7 @@ public final class BlockState {
     // methods for an `IBlockStateStorage`, not for BlockState users
 
     /** Returns the block ID in FML's ID map of the loaded world. */
+    @ApiStatus.Internal
     public int getBlockId() {
         return isRegistered() ? Block.getIdFromBlock(block) : unregisteredBlockId;
     }
@@ -163,6 +166,7 @@ public final class BlockState {
      * Returns false for a block ID without a block, such as the ID of a removed mod's block. {@link #getBlock} then
      * returns {@link Blocks#air}, and {@link #getBlockId} returns the original ID.
      */
+    @ApiStatus.Internal
     public boolean isRegistered() {
         return unregisteredBlockId == REGISTERED;
     }
@@ -171,6 +175,7 @@ public final class BlockState {
      * Returns the index of the saved values, from 0 to {@link PropertyDefinition#countSavedCombinations} minus 1. The
      * index depends on the definition, so don't save the index in a world.
      */
+    @ApiStatus.Internal
     public int getSavedIndex() {
         return definition.encodeSavedValues(savedValues);
     }
@@ -180,6 +185,7 @@ public final class BlockState {
      *
      * @throws IllegalArgumentException if {@code savedIndex} is outside the range of {@link #getSavedIndex}
      */
+    @ApiStatus.Internal
     public BlockState withSavedIndex(int savedIndex) {
         Object[] indexedValues = definition.decodeSavedValues(savedIndex);
         return isRegistered() ? BlockStates.getState(block, metadata, indexedValues) : this;
@@ -193,6 +199,7 @@ public final class BlockState {
      * Returns the ID that the {@link IBlockStateStorage} gave this {@code BlockState}, or {@link #NO_STORAGE_ID} before
      * a storage is registered. The ID can change when the game restarts.
      */
+    @ApiStatus.Internal
     public int getStorageId() {
         return storageId;
     }
