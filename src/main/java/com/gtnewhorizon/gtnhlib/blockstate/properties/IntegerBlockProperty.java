@@ -18,6 +18,8 @@ import com.gtnewhorizon.gtnhlib.blockstate.core.BlockPropertyTrait;
 import com.gtnewhorizon.gtnhlib.blockstate.core.InvalidPropertyTextException;
 import com.gtnewhorizon.gtnhlib.blockstate.core.MetaBlockProperty;
 
+/** @deprecated Use the block properties of {@link com.gtnewhorizon.gtnhlib.api.blockstate}. */
+@Deprecated
 public interface IntegerBlockProperty extends BlockProperty<Integer> {
 
     @Override

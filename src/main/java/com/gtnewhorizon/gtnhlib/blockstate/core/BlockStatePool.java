@@ -9,6 +9,8 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 /// Not thread-safe. Intended for single-thread use (e.g. render thread or server tick thread).
 /// Do not share a pool across threads. Don't bother putting these in a ThreadLocal or behind
 /// synchronization, it's probably not worth it.
+/// @deprecated Use the block properties of [com.gtnewhorizon.gtnhlib.api.blockstate].
+@Deprecated
 public class BlockStatePool implements IObjectPool<BlockStateImpl> {
 
     private final ObjectArrayList<BlockStateImpl> availableInstances = new ObjectArrayList<>();
