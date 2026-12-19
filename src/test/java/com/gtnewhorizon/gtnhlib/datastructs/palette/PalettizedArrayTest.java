@@ -82,6 +82,24 @@ class PalettizedArrayTest {
         }
     }
 
+    /** After {@link PalettizedArray#narrow}, a write of a value that the palette has doesn't add the value again. */
+    @ParameterizedTest
+    @MethodSource("valuePools")
+    void writesAfterNarrowingReuseThePalette(int distinctValues, int maxValue) {
+        Random random = new Random(SEED + Objects.hash(distinctValues, maxValue));
+        int[] pool = TestArrays.pickDistinct(random, distinctValues, maxValue);
+        int[] expected = Start.COPY_OF.createValues(pool);
+        PalettizedArray<Integer> array = Start.COPY_OF.createArray(expected.clone());
+        int bits = array.getBits();
+        int paletteSize = array.getPaletteSize();
+
+        array = writeRandomValues(random, array.narrow(), expected, pool);
+
+        assertHasValues(expected, array);
+        assertEquals(bits, array.getBits());
+        assertEquals(paletteSize, array.getPaletteSize());
+    }
+
     @Test
     void unusedValuesDoNotGrowThePalette() {
         final int CHANGES = 10_000;
