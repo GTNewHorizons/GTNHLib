@@ -129,9 +129,6 @@ public final class PalettizedArray<T> {
         for (int i = 0; objects != null && i < paletteSize; i++) {
             objects[i] = resolver.apply(palette[i]);
         }
-        if (paletteSize > MAX_LINEAR_PALETTE_SIZE) {
-            indexPalette();
-        }
     }
 
     // packs the values in index order, one word at a time
@@ -284,9 +281,11 @@ public final class PalettizedArray<T> {
 
     /**
      * Returns a copy without unused palette values at the fewest bits, or this array when that changes nothing. An
-     * array without a palette gets one again when 256 or fewer distinct values remain.
+     * array without a palette gets one again when 256 or fewer distinct values remain. Frees the hash table that
+     * {@link #set} finds a palette value with, and the next {@link #set} builds the hash table again.
      */
     public PalettizedArray<T> narrow() {
+        paletteIndex = null;
         if (palette == null) {
             int[] values = new int[size];
             copyValues(values);
@@ -470,6 +469,9 @@ public final class PalettizedArray<T> {
     private int findOrAdd(int value) {
         if (palette == null) {
             return (value & ~mask) == 0 ? value : -1;
+        }
+        if (paletteIndex == null && paletteSize > MAX_LINEAR_PALETTE_SIZE) {
+            indexPalette();
         }
         int found = paletteIndex != null ? paletteIndex.get(value) : findLinearly(value);
         if (found >= 0) {
