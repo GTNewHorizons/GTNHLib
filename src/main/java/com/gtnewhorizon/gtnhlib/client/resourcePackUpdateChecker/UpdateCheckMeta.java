@@ -1,6 +1,6 @@
-package com.gtnewhorizon.gtnhlib.client.ResourcePackUpdater;
+package com.gtnewhorizon.gtnhlib.client.resourcePackUpdateChecker;
 
-final class UpdaterMeta {
+final class UpdateCheckMeta {
 
     final String packName;
     final String packVersion;
@@ -9,7 +9,7 @@ final class UpdaterMeta {
     final String owner;
     final String repo;
 
-    UpdaterMeta(String packName, String packVersion, String packGameVersion, String sourceType, String owner,
+    UpdateCheckMeta(String packName, String packVersion, String packGameVersion, String sourceType, String owner,
             String repo) {
         this.packName = packName;
         this.packVersion = packVersion;
