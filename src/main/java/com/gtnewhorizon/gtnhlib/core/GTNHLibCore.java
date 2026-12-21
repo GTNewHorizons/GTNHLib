@@ -19,6 +19,7 @@ import com.gtnewhorizon.gtnhlib.GTNHLibConfig;
 import com.gtnewhorizon.gtnhlib.config.ConfigException;
 import com.gtnewhorizon.gtnhlib.config.ConfigurationManager;
 import com.gtnewhorizon.gtnhlib.mixins.Mixins;
+import com.gtnewhorizon.gtnhlib.util.numberformatting.NumberFormatConfig;
 import com.gtnewhorizon.gtnhmixins.IEarlyMixinLoader;
 import com.gtnewhorizon.gtnhmixins.builders.IMixins;
 
@@ -55,6 +56,7 @@ public class GTNHLibCore implements IFMLLoadingPlugin, IEarlyMixinLoader {
         verifyDependencies();
         try {
             ConfigurationManager.registerConfig(GTNHLibConfig.class);
+            ConfigurationManager.registerConfig(NumberFormatConfig.class);
         } catch (ConfigException e) {
             throw new RuntimeException(e);
         }
