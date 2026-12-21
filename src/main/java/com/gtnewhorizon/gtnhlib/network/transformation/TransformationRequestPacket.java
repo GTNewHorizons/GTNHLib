@@ -61,15 +61,18 @@ public class TransformationRequestPacket implements IPacket {
         final ITransformation currentForm = prop.getTransformation();
         final ITransformation requestedForm = TransformationController.getTransformationById(transformId);
 
+        // Always allow the player to untransform. Forcing a player to maintain a transformed state is not currently
+        // supported.
         switch (type) {
             case TRANSFORM -> {
-                if (requestedForm != null && currentForm != requestedForm) {
+                if (requestedForm != null && currentForm != requestedForm
+                        && requestedForm.isAllowed(handler.playerEntity)) {
                     prop.setTransformation(requestedForm);
                 }
             }
             case UNTRANSFORM -> prop.setTransformation(null);
             case TOGGLE -> {
-                if (currentForm == null) {
+                if (currentForm == null && requestedForm != null && requestedForm.isAllowed(handler.playerEntity)) {
                     prop.setTransformation(requestedForm);
                 } else {
                     prop.setTransformation(null);

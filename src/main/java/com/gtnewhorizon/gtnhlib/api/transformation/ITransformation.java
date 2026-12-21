@@ -32,6 +32,14 @@ public interface ITransformation {
     String getId();
 
     /**
+     * Run by the server to ensure that the given player is allowed to use this transformation.
+     *
+     * @param player A player requesting to transform
+     * @return true if they're allowed to use this form
+     */
+    boolean isAllowed(EntityPlayer player);
+
+    /**
      * Called whenever the player is changing to this new form.
      *
      * @param player The transforming player

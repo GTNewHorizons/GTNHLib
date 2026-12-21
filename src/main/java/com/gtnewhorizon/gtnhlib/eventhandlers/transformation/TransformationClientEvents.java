@@ -50,7 +50,7 @@ public class TransformationClientEvents {
                         player.lastTickPosY += offset;
                         player.prevPosY += offset;
                         player.posY += offset;
-                        player.eyeHeight += previousEyeHeight;
+                        player.eyeHeight = previousEyeHeight;
 
                         TransformationClientState.setRenderYOffset(0.0f);
                         TransformationClientState.setShifted(false);
@@ -64,7 +64,7 @@ public class TransformationClientEvents {
     public static void onRenderHand(RenderHandEvent event) {
         final ITransformation tf = TransformationProperty.getTransformation(Minecraft.getMinecraft().thePlayer);
 
-        if (tf != null && tf.renderHands()) {
+        if (tf != null && !tf.renderHands()) {
             event.setCanceled(true);
         }
     }

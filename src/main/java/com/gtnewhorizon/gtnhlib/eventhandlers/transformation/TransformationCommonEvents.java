@@ -68,12 +68,27 @@ public class TransformationCommonEvents {
         if (original != null && clone != null) {
             final ITransformation form = original.getTransformation();
 
-            if (!event.wasDeath) {
-                clone.setTransformation(form);
-            } else if (form.retainFormOnDeath()) {
-                final NBTTagCompound tag = new NBTTagCompound();
-                original.saveNBTData(tag);
-                clone.loadNBTData(tag);
+            if (form != null) {
+                if (!event.wasDeath) {
+                    clone.setTransformation(form);
+                } else if (form.retainFormOnDeath()) {
+                    final NBTTagCompound tag = new NBTTagCompound();
+                    original.saveNBTData(tag);
+                    clone.loadNBTData(tag);
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.target instanceof final EntityPlayer targetPlayer) {
+            final ITransformation form = TransformationProperty.getTransformation(targetPlayer);
+            if (form != null) {
+                NetworkHandler.instance.sendTo(
+                    new TransformationAnnouncePacket(targetPlayer, form),
+                    (EntityPlayerMP) event.entityPlayer
+                );
             }
         }
     }

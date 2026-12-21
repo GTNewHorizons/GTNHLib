@@ -57,8 +57,7 @@ public class TransformationProperty implements IExtendedEntityProperties {
             final ITransformation form = TransformationController
                     .getTransformationById(tag.getString(TRANSFORM_ID_KEY));
             if (form != null) {
-                transformation = form;
-                transformation.loadNBTData(tag.getCompoundTag(TRANSFORM_DATA_KEY));
+                form.loadNBTData(tag.getCompoundTag(TRANSFORM_DATA_KEY));
             }
         }
     }
@@ -139,7 +138,7 @@ public class TransformationProperty implements IExtendedEntityProperties {
     }
 
     public void updatePlayerSize(final float width, final float height) {
-        if (player.width != width && player.height != height) {
+        if (player.width != width || player.height != height) {
             ((AccessorEntity) player).invokeSetSize(width, height);
 
             final float halfWidth = width / 2.0f;
