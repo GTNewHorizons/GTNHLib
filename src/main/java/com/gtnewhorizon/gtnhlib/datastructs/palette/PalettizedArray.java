@@ -290,7 +290,7 @@ public final class PalettizedArray<T> {
             int[] values = new int[size];
             copyValues(values);
             PalettizedArray<T> packed = copyOf(values, resolver);
-            return packed.palette != null ? packed : this;
+            return packed.bits < bits ? packed : this;
         }
         if (bits == 0) {
             return this;

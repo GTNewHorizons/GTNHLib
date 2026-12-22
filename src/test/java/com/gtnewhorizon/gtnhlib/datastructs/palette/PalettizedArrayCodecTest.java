@@ -15,22 +15,24 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /** Checks that {@link PalettizedArrayCodec} reads back the values it writes, and rejects damaged input. */
 class PalettizedArrayCodecTest {
 
+    private static final int SMALL_SIZE = 16;
     private static final int COLUMN_SIZE = 256;
     private static final int SECTION_SIZE = 4096;
     // `PaletteValueCodec.PLAIN` writes a value as one VarInt
     private static final int MAX_PLAIN_VALUE_BYTES = 5;
     private static final long SEED = 1;
 
-    /** Returns each value pool at the size of a column's biomes and of a section's blocks. */
+    /** Returns each value pool at the size of a small array, of a column's biomes, and of a section's blocks. */
     static Stream<Arguments> arrayCases() {
         final int SMALL_MAX_VALUE = 1 << 12;
         return TestArrays.createValuePools(SMALL_MAX_VALUE, Integer.MAX_VALUE).flatMap(
-                pool -> Stream.of(COLUMN_SIZE, SECTION_SIZE)
+                pool -> Stream.of(SMALL_SIZE, COLUMN_SIZE, SECTION_SIZE)
                         .map(size -> Arguments.of(size, pool.get()[0], pool.get()[1])));
     }
 
@@ -49,6 +51,18 @@ class PalettizedArrayCodecTest {
         PalettizedArray<Integer> read = form.writeAndRead(array, size);
 
         assertSameValues(array, read, size);
+    }
+
+    /** A palette index takes 32 bits when the array has more than 65,536 distinct values. */
+    @ParameterizedTest
+    @EnumSource(Form.class)
+    void readBackHasTheValuesOfAPalettePast16BitIndices(Form form) {
+        final int DISTINCT_VALUES = (1 << 16) + 1;
+        int[] values = new int[DISTINCT_VALUES];
+        Arrays.setAll(values, i -> i);
+        PalettizedArray<Integer> array = PalettizedArray.copyOf(values, Integer::valueOf);
+
+        assertSameValues(array, form.writeAndRead(array, DISTINCT_VALUES), DISTINCT_VALUES);
     }
 
     /** Returns the ints of an array with a palette of 17 values, in each damaged form that a read rejects. */
@@ -99,15 +113,19 @@ class PalettizedArrayCodecTest {
         }
     }
 
-    /** Returns an array whose entries take values of a pool of {@link TestArrays#pickDistinct} at random. */
+    /**
+     * Returns an array whose entries take values of a pool of {@link TestArrays#pickDistinct} at random. The initial
+     * value can stay in the palette after every entry is overwritten, so a small array can have more palette values
+     * than entries.
+     */
     private static PalettizedArray<Integer> createArray(int size, int distinctValues, int maxValue) {
         Random random = new Random(SEED + Objects.hash(size, distinctValues, maxValue));
         int[] pool = TestArrays.pickDistinct(random, distinctValues, maxValue);
-        int[] values = new int[size];
+        PalettizedArray<Integer> array = new PalettizedArray<>(size, 0, Integer::valueOf);
         for (int i = 0; i < size; i++) {
-            values[i] = pool[random.nextInt(pool.length)];
+            array = array.set(i, pool[random.nextInt(pool.length)]);
         }
-        return PalettizedArray.copyOf(values, Integer::valueOf);
+        return array;
     }
 
     private static void assertSameValues(PalettizedArray<Integer> expected, PalettizedArray<Integer> actual, int size) {

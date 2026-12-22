@@ -121,17 +121,18 @@ class PalettizedArrayTest {
         assertHasValues(expected, array);
     }
 
-    /**
-     * After three quarters of the values go unused, {@link PalettizedArray#narrow} keeps each value at the fewest bits.
-     */
+    /** {@link PalettizedArray#narrow} keeps each value at the fewest bits after half of the values go unused. */
     @ParameterizedTest
     @MethodSource("valuePools")
     void narrowedArrayKeepsTheValuesAtTheFewestBits(int distinctValues, int maxValue) {
+        final int MAX_PALETTE_SIZE = 256;
         Random random = new Random(SEED + Objects.hash(distinctValues, maxValue));
         int[] pool = TestArrays.pickDistinct(random, distinctValues, maxValue);
         int[] expected = fillFromPool(pool);
-        PalettizedArray<Integer> array = PalettizedArray.copyOf(expected.clone(), Integer::valueOf);
-        int[] remainingPool = Arrays.copyOf(pool, Math.max(1, distinctValues / 4));
+        // without a palette, the largest value sets the bits of every entry
+        PalettizedArray<Integer> array = PalettizedArray.copyOf(expected.clone(), Integer::valueOf)
+                .set(0, Integer.MAX_VALUE);
+        int[] remainingPool = Arrays.copyOf(pool, Math.max(1, distinctValues / 2));
         for (int i = 0; i < SECTION_SIZE; i++) {
             expected[i] = remainingPool[i % remainingPool.length];
             array = array.set(i, expected[i]);
@@ -140,10 +141,12 @@ class PalettizedArrayTest {
         PalettizedArray<Integer> narrowed = array.narrow();
 
         assertHasValues(expected, narrowed);
-        assertEquals(remainingPool.length, narrowed.getPaletteSize());
+        boolean hasPalette = remainingPool.length <= MAX_PALETTE_SIZE;
+        assertEquals(hasPalette ? remainingPool.length : 0, narrowed.getPaletteSize());
         if (narrowed.getBits() > 0) {
             int narrowerBits = narrowed.getBits() / 2;
-            assertTrue(narrowed.getPaletteSize() > 1 << narrowerBits);
+            int largestStored = hasPalette ? remainingPool.length - 1 : maxValue;
+            assertTrue(largestStored >= 1 << narrowerBits);
         }
         assertSame(narrowed, narrowed.narrow());
         writeRandomValues(random, narrowed, expected, pool);

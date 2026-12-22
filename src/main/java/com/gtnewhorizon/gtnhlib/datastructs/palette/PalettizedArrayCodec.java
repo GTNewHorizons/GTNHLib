@@ -17,15 +17,15 @@ import javax.annotation.Nullable;
  *
  * <pre>
  *     size               the number of entries
- *     bits               0, 1, 2, 4 or 8, or 16 past 256 palette values
+ *     bits               0, 1, 2, 4 or 8 up to 256 palette values, 16 up to 65,536, or 32
  *     palette            length, then the ints of each value
  *     words              two ints per long word, low half first
  * </pre>
  *
  * A packet has the same parts. In a packet, the bits are a byte, the size, the palette length and the ints of each
  * value are VarInts, and the words are ints. An array of more than 256 values is written as a palette of its distinct
- * values with 16-bit indices. A read returns an index past the palette as the value 0. A packet's words follow the
- * buffer's byte order, so the reading buffer needs the same order.
+ * values and the palette index of each entry. A read returns an index past the palette as the value 0. A packet's words
+ * follow the buffer's byte order, so the reading buffer needs the same order.
  */
 public final class PalettizedArrayCodec {
 
@@ -126,10 +126,11 @@ public final class PalettizedArrayCodec {
      *                      VarInt
      */
     public static int countMaxPacketBytes(int size, int maxValueBytes) {
-        // the bits byte, the size and palette length VarInts, a value per entry, and indices at their widest
+        // the bits byte, the size and palette length VarInts, a value per entry or a full palette, and indices at
+        // their widest
         return 1 + 2 * MAX_VAR_INT_BYTES
-                + size * maxValueBytes
-                + PalettizedArray.countWords(size, PACKED_INDEX_BITS) * Long.BYTES;
+                + Math.max(size, MAX_PALETTE_SIZE) * maxValueBytes
+                + PalettizedArray.countWords(size, countIndexBits(size)) * Long.BYTES;
     }
 
     /** @throws IllegalArgumentException if {@code size} isn't {@code expectedSize} */
@@ -141,8 +142,10 @@ public final class PalettizedArrayCodec {
 
     /** @throws IllegalArgumentException if {@code length} is out of range */
     private static int checkPaletteLength(int length, int size) {
-        if (length < 1 || length > size) {
-            throw new IllegalArgumentException("Palette length " + length + " (expected 1 to " + size + ")");
+        // `PalettizedArray.set()` leaves unused values in the palette, so a palette can be longer than its array
+        if (length < 1 || length > Math.max(size, MAX_PALETTE_SIZE)) {
+            throw new IllegalArgumentException(
+                    "Palette length " + length + " (expected 1 to " + Math.max(size, MAX_PALETTE_SIZE) + ")");
         }
         return length;
     }
@@ -161,16 +164,14 @@ public final class PalettizedArrayCodec {
         if (palette.length <= MAX_PALETTE_SIZE) {
             return PalettizedArray.restore(size, bits, palette, wordHalves, resolver);
         }
-        if (bits != PACKED_INDEX_BITS) {
+        if (bits != countIndexBits(palette.length)) {
             throw new IllegalArgumentException(
                     "Bits " + bits
                             + " with "
                             + palette.length
                             + " palette values (expected "
-                            + PACKED_INDEX_BITS
-                            + " bits past "
-                            + MAX_PALETTE_SIZE
-                            + " values)");
+                            + countIndexBits(palette.length)
+                            + " bits)");
         }
         int[] values = new int[size];
         PalettizedArray.restore(size, bits, null, wordHalves, null).copyValues(values);
@@ -178,6 +179,10 @@ public final class PalettizedArrayCodec {
             values[i] = values[i] < palette.length ? palette[values[i]] : 0;
         }
         return PalettizedArray.copyOf(values, resolver);
+    }
+
+    private static int countIndexBits(int paletteLength) {
+        return paletteLength <= 1 << PACKED_INDEX_BITS ? PACKED_INDEX_BITS : Integer.SIZE;
     }
 
     private static void writeVarInt(int value, ByteBuffer buffer) {
@@ -208,8 +213,7 @@ public final class PalettizedArrayCodec {
     }
 
     /**
-     * {@code PackedValues} has a palette of an array's distinct values and the palette index of each entry. Past 256
-     * values, the indices take 16 bits.
+     * {@code PackedValues} has a palette of an array's distinct values and the palette index of each entry.
      */
     private static final class PackedValues {
 
