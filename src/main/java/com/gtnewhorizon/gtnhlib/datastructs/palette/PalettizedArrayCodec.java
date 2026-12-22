@@ -176,7 +176,7 @@ public final class PalettizedArrayCodec {
         int[] values = new int[size];
         PalettizedArray.restore(size, bits, null, wordHalves, null).copyValues(values);
         for (int i = 0; i < values.length; i++) {
-            values[i] = values[i] < palette.length ? palette[values[i]] : 0;
+            values[i] = values[i] >= 0 && values[i] < palette.length ? palette[values[i]] : 0;
         }
         return PalettizedArray.copyOf(values, resolver);
     }
