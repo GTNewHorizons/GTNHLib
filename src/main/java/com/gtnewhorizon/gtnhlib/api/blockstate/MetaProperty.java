@@ -1,14 +1,19 @@
 package com.gtnewhorizon.gtnhlib.api.blockstate;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import com.google.common.collect.ImmutableList;
 
 /**
  * A {@code MetaProperty} is a property stored in the metadata of a block.
  *
  * <pre>
- * 
+ *
  * public static final MetaProperty&lt;ForgeDirection&gt; FACING = MetaProperty
  *         .ofEnum("facing", 0b0011, NORTH, EAST, SOUTH, WEST);
  * </pre>
@@ -16,6 +21,13 @@ import java.util.function.Function;
  * {@code FACING} is bits 0 and 1 of the metadata. The values are numbered in the order given: 0 is north, 1 is east, 2
  * is south, and 3 is west. A number without a value, such as 3 for a property with three values, reads as the first
  * value.
+ *
+ * <p>
+ * {@link #ofEnum} skips a number for each {@code null}. For example, the facing of a vanilla furnace starts at 2:
+ *
+ * <pre>
+ * MetaProperty.ofEnum("facing", 0b0111, null, null, NORTH, SOUTH, WEST, EAST);
+ * </pre>
  *
  * <p>
  * {@link #bits} returns the mask for a range of bits. {@code MetaProperty.bits(0, 1)} is {@code 0b0011}.
@@ -33,9 +45,12 @@ public final class MetaProperty<T> extends StateProperty<T> {
 
     private final int mask;
     private final int shift;
+    // a number without a value has the first value
+    private final List<T> valuesByBits;
+    private final int[] bitsByIndex;
 
-    private MetaProperty(String name, int mask, List<T> values, Function<T, String> valueNamer) {
-        super(name, values, valueNamer);
+    private MetaProperty(String name, int mask, List<T> valuesByBits, Function<T, String> valueNamer) {
+        super(name, valuesByBits.stream().filter(Objects::nonNull).collect(Collectors.toList()), valueNamer);
         this.mask = mask;
         this.shift = Integer.numberOfTrailingZeros(mask);
         int field = mask >>> shift;
@@ -49,17 +64,29 @@ public final class MetaProperty<T> extends StateProperty<T> {
                             + Integer.toBinaryString(BlockStates.MAX_METADATA)
                             + ")");
         }
-        if (values.size() > field + 1) {
+        if (valuesByBits.size() > field + 1) {
             throw new IllegalArgumentException(
                     "Block property '" + name
                             + "' has "
-                            + values.size()
+                            + valuesByBits.size()
                             + " values (expected at most "
                             + (field + 1)
                             + " for mask "
                             + Integer.toBinaryString(mask)
                             + ")");
         }
+
+        List<T> filledValues = new ArrayList<>(valuesByBits);
+        this.bitsByIndex = new int[getValues().size()];
+        for (int bits = 0; bits < filledValues.size(); bits++) {
+            T value = filledValues.get(bits);
+            if (value == null) {
+                filledValues.set(bits, getValues().get(0));
+            } else {
+                bitsByIndex[indexOf(value)] = bits;
+            }
+        }
+        this.valuesByBits = ImmutableList.copyOf(filledValues);
     }
 
     /**
@@ -81,8 +108,8 @@ public final class MetaProperty<T> extends StateProperty<T> {
     }
 
     /**
-     * Returns a property with {@code valuesByBits[i]} stored as {@code i}. Constants of the enum that aren't in
-     * {@code valuesByBits} aren't values of the property.
+     * Returns a property with {@code valuesByBits[i]} stored as {@code i}. A {@code null} skips the number. Constants
+     * of the enum that aren't in {@code valuesByBits} aren't values of the property.
      *
      * @throws IllegalArgumentException for an argument that {@link MetaProperty} rejects
      */
@@ -133,10 +160,10 @@ public final class MetaProperty<T> extends StateProperty<T> {
 
     T read(int metadata) {
         int bits = (metadata & mask) >>> shift;
-        return getValues().get(bits < getValues().size() ? bits : 0);
+        return valuesByBits.get(bits < valuesByBits.size() ? bits : 0);
     }
 
     int write(int metadata, T value) {
-        return metadata & ~mask | indexOf(value) << shift;
+        return metadata & ~mask | bitsByIndex[indexOf(value)] << shift;
     }
 }

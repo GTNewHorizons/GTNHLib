@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
@@ -18,7 +19,7 @@ class PropertyDefinitionTest {
         MetaProperty<Boolean> running = MetaProperty.ofBoolean("running", MetaProperty.bit(0));
         MetaProperty<Integer> level = MetaProperty.ofInteger("level", 3, 12, MetaProperty.bits(1, 4));
         MetaProperty<Facing> facing = MetaProperty
-                .ofEnum("facing", MetaProperty.bits(14, 15), Facing.WEST, Facing.NORTH, Facing.SOUTH);
+                .ofEnum("facing", MetaProperty.bits(13, 15), null, Facing.WEST, null, Facing.NORTH, Facing.SOUTH);
         Random random = new Random(1);
         int[] boundaries = { 0, BlockStates.MAX_METADATA };
         for (int trial = 0; trial < 1000; trial++) {
@@ -36,6 +37,12 @@ class PropertyDefinitionTest {
         MetaProperty<Integer> level = MetaProperty.ofInteger("level", FIRST, LAST, 0b11);
         assertEquals(LAST, level.read(0b10));
         assertEquals(FIRST, level.read(0b11));
+        MetaProperty<Facing> facing = MetaProperty.ofEnum("facing", 0b11, null, Facing.WEST, null, Facing.NORTH);
+        assertEquals(Arrays.asList(Facing.WEST, Facing.NORTH), facing.getValues());
+        assertEquals(Facing.WEST, facing.read(0b00));
+        assertEquals(Facing.WEST, facing.read(0b10));
+        assertEquals(Facing.NORTH, facing.read(0b11));
+        assertEquals(0b01, facing.write(0b00, Facing.WEST));
     }
 
     @Test
