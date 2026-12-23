@@ -804,6 +804,13 @@ public class TeamGui implements IGuiHolder<TeamGuiData> {
         }
     }
 
+    /** Admins manage the team they are viewing, everyone else their own. */
+    private static Team getManagedTeam(TeamGuiData data) {
+        EntityPlayer player = data.getPlayer();
+        return GuiUtils.isOpServerSideOnly(player) ? TeamManager.getTeamById(data.currentView.currentTeam())
+                : TeamManager.getTeamByPlayer(player.getUniqueID());
+    }
+
     private void registerSyncValues(TeamGuiData data, PanelSyncManager syncManager) {
         syncManager.syncValue("screen_title", new StringSyncValue(() -> screenTitle, newScreenTitle -> {
             screenTitle = GuiUtils.clampString(
@@ -898,7 +905,7 @@ public class TeamGui implements IGuiHolder<TeamGuiData> {
 
         syncManager.syncValue("kick_member", new UuidActionSyncValue(request -> {
             UUID requestingPlayer = data.getPlayer().getUniqueID();
-            Team team = TeamManager.getTeamByPlayer(requestingPlayer);
+            Team team = getManagedTeam(data);
             if (team == null || requestingPlayer.equals(request) || !team.getMembers().contains(request)) return;
             if (TeamCommandsUtils.canKick(team.getRole(requestingPlayer), team.getRole(request))) {
                 TeamActions.onKick(team, request, false, null);
@@ -915,11 +922,8 @@ public class TeamGui implements IGuiHolder<TeamGuiData> {
 
         syncManager.syncValue("promote_member", new UuidActionSyncValue(request -> {
             UUID requestingPlayer = data.getPlayer().getUniqueID();
-            Team team = TeamManager.getTeamByPlayer(requestingPlayer);
-            if (team == null || !team.getMembers().contains(requestingPlayer)
-                    || !team.getMembers().contains(request)
-                    || team.getRole(request) == TeamRole.OWNER)
-                return;
+            Team team = getManagedTeam(data);
+            if (team == null || !team.getMembers().contains(request) || team.getRole(request) == TeamRole.OWNER) return;
             if (TeamCommandsUtils.canPromote(team.getRole(requestingPlayer), team.getRole(request))) {
                 TeamActions.onPromote(team, request, false, null);
             } else if (GuiUtils.isOpServerSideOnly(data.getPlayer())) {
@@ -938,10 +942,8 @@ public class TeamGui implements IGuiHolder<TeamGuiData> {
 
         syncManager.syncValue("demote_member", new UuidActionSyncValue(request -> {
             UUID requestingPlayer = data.getPlayer().getUniqueID();
-            Team team = TeamManager.getTeamByPlayer(requestingPlayer);
-            if (team == null || !team.getMembers().contains(requestingPlayer)
-                    || !team.getMembers().contains(request)
-                    || team.getRole(request) == TeamRole.MEMBER)
+            Team team = getManagedTeam(data);
+            if (team == null || !team.getMembers().contains(request) || team.getRole(request) == TeamRole.MEMBER)
                 return;
             if (team.getOwners().size() == 1 && team.getRole(request) == TeamRole.OWNER) return;
             if (TeamCommandsUtils.canDemote(team.getRole(requestingPlayer), team.getRole(request))) {
