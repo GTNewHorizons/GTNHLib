@@ -80,7 +80,7 @@ public final class BlockState {
         return definition;
     }
 
-    public boolean hasProperty(StateProperty<?> property) {
+    public boolean hasProperty(BlockProperty<?> property) {
         return definition.hasProperty(property);
     }
 
