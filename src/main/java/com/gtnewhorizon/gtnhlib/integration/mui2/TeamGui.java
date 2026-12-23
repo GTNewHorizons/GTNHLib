@@ -72,7 +72,7 @@ public class TeamGui implements IGuiHolder<TeamGuiData> {
     private static Team selectedTeam = null;
     private static boolean isFirstRequest = true;
 
-    // Synced with server
+    // Client-side only, synced from the server
     private boolean playerIsOp = false;
 
     @Override
@@ -821,10 +821,11 @@ public class TeamGui implements IGuiHolder<TeamGuiData> {
 
         syncManager.syncValue(
                 "player_is_op",
-                new BooleanSyncValue(() -> this.playerIsOp, playerIsOp -> this.playerIsOp = playerIsOp, () -> {
-                    this.playerIsOp = GuiUtils.isOpServerSideOnly(data.getPlayer());
-                    return this.playerIsOp;
-                }, playerIsOp -> {}));
+                new BooleanSyncValue(
+                        () -> this.playerIsOp,
+                        playerIsOp -> this.playerIsOp = playerIsOp,
+                        () -> GuiUtils.isOpServerSideOnly(data.getPlayer()),
+                        playerIsOp -> {}));
 
         syncManager.syncValue("team_gui_mode", new GuiViewSyncValue(() -> data.currentView, newView -> {
             data.currentView = newView;
@@ -874,7 +875,7 @@ public class TeamGui implements IGuiHolder<TeamGuiData> {
             if (request != null && request.getLeft() != null
                     && request.getRight() != null
                     && request.getRight().length() <= Team.MAX_TEAM_NAME_LENGTH
-                    && playerIsOp) {
+                    && GuiUtils.isOpServerSideOnly(data.getPlayer())) {
                 Team target = TeamManager.getTeamById(request.getLeft());
 
                 if (target == null) {
@@ -901,7 +902,7 @@ public class TeamGui implements IGuiHolder<TeamGuiData> {
             if (team == null || requestingPlayer.equals(request) || !team.getMembers().contains(request)) return;
             if (TeamCommandsUtils.canKick(team.getRole(requestingPlayer), team.getRole(request))) {
                 TeamActions.onKick(team, request, false, null);
-            } else if (playerIsOp) {
+            } else if (GuiUtils.isOpServerSideOnly(data.getPlayer())) {
                 if (team.getOwners().size() == 1 && team.getRole(request) == TeamRole.OWNER) return;
                 TeamActions.onKick(team, request, true, data.getPlayer());
             } else {
@@ -921,7 +922,7 @@ public class TeamGui implements IGuiHolder<TeamGuiData> {
                 return;
             if (TeamCommandsUtils.canPromote(team.getRole(requestingPlayer), team.getRole(request))) {
                 TeamActions.onPromote(team, request, false, null);
-            } else if (playerIsOp) {
+            } else if (GuiUtils.isOpServerSideOnly(data.getPlayer())) {
                 TeamActions.onPromote(
                         team,
                         request,
@@ -945,7 +946,7 @@ public class TeamGui implements IGuiHolder<TeamGuiData> {
             if (team.getOwners().size() == 1 && team.getRole(request) == TeamRole.OWNER) return;
             if (TeamCommandsUtils.canDemote(team.getRole(requestingPlayer), team.getRole(request))) {
                 TeamActions.onDemote(team, request, false, null);
-            } else if (playerIsOp) {
+            } else if (GuiUtils.isOpServerSideOnly(data.getPlayer())) {
                 TeamActions.onDemote(
                         team,
                         request,
@@ -983,7 +984,7 @@ public class TeamGui implements IGuiHolder<TeamGuiData> {
 
         syncManager.syncValue("force_request_disband", new UuidActionSyncValue(request -> {
             Team team = TeamManager.getTeamById(request);
-            if (playerIsOp && team != null && team.canBeDisbanded()) {
+            if (GuiUtils.isOpServerSideOnly(data.getPlayer()) && team != null && team.canBeDisbanded()) {
                 TeamActions.onDisband(team, true, data.getPlayer());
             } else {
                 GTNHLib.LOG.warn(
@@ -1127,7 +1128,9 @@ public class TeamGui implements IGuiHolder<TeamGuiData> {
         }));
 
         syncManager.syncValue("request_force_merge", new TwoUuidActionSyncValue(request -> {
-            if (request != null && request.getRight() != null && request.getLeft() != null && playerIsOp) {
+            if (request != null && request.getRight() != null
+                    && request.getLeft() != null
+                    && GuiUtils.isOpServerSideOnly(data.getPlayer())) {
                 Team surviving = TeamManager.getTeamById(request.getRight());
                 Team consumed = TeamManager.getTeamById(request.getLeft());
                 if (surviving == null || consumed == null || surviving == consumed) return;
