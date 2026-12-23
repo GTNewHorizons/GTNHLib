@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 import javax.annotation.Nullable;
 
@@ -18,9 +19,11 @@ public final class BlockStateCache {
     private static final int MIN_STATES = 16;
 
     final PropertyDefinition definition;
-    // the states with the default saved values, by metadata. Code writes the field under the lock of BlockStates
+    // the states with the default saved values, by metadata. Code writes the field and the array under the lock of
+    // BlockStates. The storage ID of a state isn't final, so a thread without the lock needs the atomic array to read
+    // it
     @Nullable
-    private volatile BlockState[] defaultStates;
+    private volatile AtomicReferenceArray<BlockState> defaultStates;
     // the states with other saved values. Code adds states under the lock of BlockStates
     private final Map<StateKey, BlockState> otherStates = new ConcurrentHashMap<>();
 
@@ -30,8 +33,8 @@ public final class BlockStateCache {
 
     @Nullable
     BlockState findState(int metadata) {
-        BlockState[] found = defaultStates;
-        return found != null && metadata < found.length ? found[metadata] : null;
+        AtomicReferenceArray<BlockState> found = defaultStates;
+        return found != null && metadata < found.length() ? found.get(metadata) : null;
     }
 
     /** Compares {@code savedValues} with the array of the defaults by {@code ==}. */
@@ -51,18 +54,24 @@ public final class BlockStateCache {
             otherStates.put(new StateKey(metadata, Arrays.asList(savedValues)), state);
             return;
         }
-        BlockState[] grown = defaultStates;
-        if (grown == null || metadata >= grown.length) {
-            int length = grown == null ? MIN_STATES : grown.length * 2;
-            length = Math.min(Math.max(length, metadata + 1), BlockStates.MAX_METADATA + 1);
-            grown = grown == null ? new BlockState[length] : Arrays.copyOf(grown, length);
-        } else {
-            // the storage ID of a state isn't final. A thread without the lock reads the ID safely only from an array
-            // written to the volatile field, so the state goes into a copy
-            grown = grown.clone();
+        AtomicReferenceArray<BlockState> states = defaultStates;
+        if (states == null || metadata >= states.length()) {
+            states = growStates(states, metadata + 1);
+            defaultStates = states;
         }
-        grown[metadata] = state;
-        defaultStates = grown;
+        states.set(metadata, state);
+    }
+
+    private static AtomicReferenceArray<BlockState> growStates(@Nullable AtomicReferenceArray<BlockState> states,
+            int minLength) {
+        int oldLength = states == null ? 0 : states.length();
+        int length = Math.max(Math.max(oldLength * 2, MIN_STATES), minLength);
+        AtomicReferenceArray<BlockState> grown = new AtomicReferenceArray<>(
+                Math.min(length, BlockStates.MAX_METADATA + 1));
+        for (int i = 0; i < oldLength; i++) {
+            grown.set(i, states.get(i));
+        }
+        return grown;
     }
 
     @Desugar
