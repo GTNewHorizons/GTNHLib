@@ -155,8 +155,7 @@ public final class BlockStates {
         if (registered == null && state.getDefinition().hasSavedProperties()) {
             throw new IllegalStateException(
                     "Block state " + state
-                            + " has saved properties, and no block state storage is registered (expected a mod that"
-                            + " calls BlockStates.registerStorage())");
+                            + " has saved properties, which need a mod that stores them (install Palettized)");
         }
         if (world.getBlock(x, y, z) == state.getBlock()) {
             return world.setBlockMetadataWithNotify(x, y, z, state.getMetadata(), flags);
@@ -344,8 +343,7 @@ public final class BlockStates {
         if (storage == null && !savingBlocks.isEmpty()) {
             throw new IllegalStateException(
                     "Blocks " + savingBlocks
-                            + " have saved properties, and no block state storage is registered (expected a mod that"
-                            + " calls BlockStates.registerStorage())");
+                            + " have saved properties, which need a mod that stores them (install Palettized)");
         }
     }
 
