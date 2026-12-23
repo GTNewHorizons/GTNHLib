@@ -48,7 +48,6 @@ import com.gtnewhorizon.gtnhlib.test.block.BlockXUVRotationTest;
 import com.gtnewhorizon.gtnhlib.test.block.BlockXYUVRotationTest;
 import com.gtnewhorizon.gtnhlib.test.block.BlockYUVRotationTest;
 import com.gtnewhorizon.gtnhlib.test.item.TestItem;
-import com.gtnewhorizon.gtnhlib.util.numberformatting.NumberFormatConfig;
 import com.gtnewhorizon.gtnhlib.util.numberformatting.NumberFormatUtil;
 import com.mojang.brigadier.tree.CommandNode;
 
@@ -109,10 +108,7 @@ public class CommonProxy {
         ChatComponentCustomRegistry.register(ChatComponentItemName::new);
         ChatComponentCustomRegistry.register(ChatComponentBlockName::new);
 
-        // Number formatting config registration. Primarily aimed at client side, but does exist on server side
-        // as well, just in-case calls are made to number formatting.
         try {
-            ConfigurationManager.registerConfig(NumberFormatConfig.class);
             // only register in dev
             if (!isObf()) ConfigurationManager.registerConfig(ExampleConfig.class);
         } catch (ConfigException e) {
