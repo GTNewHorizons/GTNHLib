@@ -26,6 +26,7 @@ tile.weighted_rng_test.name=Weighted RNG Test Block
 tile.properties_test.name=Block Properties Test Block
 gtnhlib.test.properties.client=Client before: %s
 gtnhlib.test.properties.server=Server after: %s
+gtnhlib.test.properties.item=Held item: %s
 
 # Configuration
 fml.configgui.tooltip.default=[default: %s]

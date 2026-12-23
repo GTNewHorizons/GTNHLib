@@ -13,6 +13,8 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -133,7 +135,35 @@ public final class BlockStates {
      * @throws IllegalStateException for a value that {@link IContextualReader#read} rejects
      */
     public static ContextualState getContextualState(IBlockAccess access, int x, int y, int z) {
-        return ContextualState.read(access, x, y, z, getState(access, x, y, z));
+        BlockState state = getState(access, x, y, z);
+        return new ContextualState(state, state.getDefinition().readContextualValues(access, x, y, z, state));
+    }
+
+    /**
+     * Returns the {@code ContextualState} of an item:
+     *
+     * <pre>
+     * 
+     * ForgeDirection facing = BlockStates.getContextualState(stack).get(FACING);
+     * </pre>
+     *
+     * The metadata is {@link Item#getMetadata} of the item's damage, and each {@link SavedProperty} and
+     * {@link ContextualProperty} has the default value. An {@link IItemStateReader} of the block can change the values.
+     * An item without a block has the state {@link #AIR}.
+     */
+    public static ContextualState getContextualState(ItemStack stack) {
+        Item item = stack.getItem();
+        Block block = Block.getBlockFromItem(item);
+        BlockState state = block == AIR.getBlock() ? AIR : getState(block, item.getMetadata(stack.getItemDamage()));
+        return state.getDefinition().readItemState(stack, getContextualState(state));
+    }
+
+    /**
+     * Returns {@code state} with the default value of each {@link ContextualProperty}. Use this for a block without a
+     * position.
+     */
+    public static ContextualState getContextualState(BlockState state) {
+        return new ContextualState(state, state.getDefinition().getContextualDefaults());
     }
 
     /**

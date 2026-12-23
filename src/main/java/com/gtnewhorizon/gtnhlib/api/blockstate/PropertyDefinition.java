@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import net.minecraft.item.ItemStack;
 import net.minecraft.world.IBlockAccess;
 
 import com.google.common.collect.ImmutableList;
@@ -22,6 +23,7 @@ public final class PropertyDefinition {
             ImmutableList.of(),
             ImmutableList.of(),
             1,
+            ImmutableList.of(),
             ImmutableList.of());
 
     private final List<StateProperty<?>> stateProperties;
@@ -29,9 +31,12 @@ public final class PropertyDefinition {
     private final Object[] savedDefaults;
     private final int savedCombinations;
     private final List<ContextualProperty<?>> contextualProperties;
+    private final Object[] contextualDefaults;
+    private final List<IItemStateReader> itemReaders;
 
     private PropertyDefinition(List<MetaProperty<?>> metaProperties, List<SavedProperty<?>> savedProperties,
-            int savedCombinations, List<ContextualProperty<?>> contextualProperties) {
+            int savedCombinations, List<ContextualProperty<?>> contextualProperties,
+            List<IItemStateReader> itemReaders) {
         this.stateProperties = ImmutableList.<StateProperty<?>>builder().addAll(metaProperties).addAll(savedProperties)
                 .build();
         this.savedProperties = ImmutableList.copyOf(savedProperties);
@@ -41,6 +46,8 @@ public final class PropertyDefinition {
         }
         this.savedCombinations = savedCombinations;
         this.contextualProperties = ImmutableList.copyOf(contextualProperties);
+        this.contextualDefaults = contextualProperties.stream().map(ContextualProperty::getDefaultValue).toArray();
+        this.itemReaders = ImmutableList.copyOf(itemReaders);
     }
 
     /** Returns the {@link MetaProperty} list in definition order, then the {@link SavedProperty} list. */
@@ -90,9 +97,22 @@ public final class PropertyDefinition {
         return values;
     }
 
+    ContextualState readItemState(ItemStack stack, ContextualState defaultState) {
+        ContextualState state = defaultState;
+        for (IItemStateReader reader : itemReaders) {
+            state = reader.read(stack, state);
+        }
+        return state;
+    }
+
     // states share the array, so callers don't write into it
     Object[] getSavedDefaults() {
         return savedDefaults;
+    }
+
+    // states share the array, so callers don't write into it
+    Object[] getContextualDefaults() {
+        return contextualDefaults;
     }
 
     int encodeSavedValues(Object[] savedValues) {
@@ -136,6 +156,7 @@ public final class PropertyDefinition {
         private final List<MetaProperty<?>> metaProperties = new ArrayList<>();
         private final List<SavedProperty<?>> savedProperties = new ArrayList<>();
         private final List<ContextualProperty<?>> contextualProperties = new ArrayList<>();
+        private final List<IItemStateReader> itemReaders = new ArrayList<>();
         private final Set<String> names = new HashSet<>();
         private int usedBits;
         private int savedCombinations = 1;
@@ -158,6 +179,15 @@ public final class PropertyDefinition {
                     contextualProperties.add((ContextualProperty<?>) property);
                 }
             }
+        }
+
+        /**
+         * Adds a reader for {@link BlockStates#getContextualState(ItemStack)}. When a block has several readers, each
+         * reader gets the result of the reader before it. They run in the order of
+         * {@link BlockStates#defineProperties}.
+         */
+        public void addItemReader(IItemStateReader reader) {
+            itemReaders.add(reader);
         }
 
         private void addMeta(MetaProperty<?> property) {
@@ -190,7 +220,12 @@ public final class PropertyDefinition {
 
         PropertyDefinition build() {
             return names.isEmpty() ? EMPTY
-                    : new PropertyDefinition(metaProperties, savedProperties, savedCombinations, contextualProperties);
+                    : new PropertyDefinition(
+                            metaProperties,
+                            savedProperties,
+                            savedCombinations,
+                            contextualProperties,
+                            itemReaders);
         }
     }
 }

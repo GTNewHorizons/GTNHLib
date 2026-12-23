@@ -99,6 +99,9 @@ class PropertyDefinitionTest {
                 IllegalArgumentException.class,
                 () -> MetaProperty.ofEnum("facing", 0b11, Facing.NORTH, Facing.NORTH));
         assertThrows(IllegalArgumentException.class, () -> SavedProperty.ofInteger("level", 3, 12, 2));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> ContextualProperty.ofInteger("level", 3, 12, 2, (access, x, y, z, state) -> x));
     }
 
     @Test
@@ -118,7 +121,8 @@ class PropertyDefinitionTest {
 
     @Test
     void contextualReaderReturnsAValueOfTheProperty() {
-        ContextualProperty<Integer> level = ContextualProperty.ofInteger("level", 3, 12, (access, x, y, z, state) -> x);
+        ContextualProperty<Integer> level = ContextualProperty
+                .ofInteger("level", 3, 12, 7, (access, x, y, z, state) -> x);
         for (int value : level.getValues()) {
             assertEquals(value, level.read(null, value, 0, 0, null));
         }
@@ -129,9 +133,32 @@ class PropertyDefinitionTest {
     @Test
     void unlistedPropertyAcceptsEachValueButNull() {
         ContextualProperty<String> plant = ContextualProperty
-                .ofUnlisted("plant", name -> name, (access, x, y, z, state) -> x == 0 ? null : "fern" + x);
+                .ofUnlisted("plant", name -> name, "none", (access, x, y, z, state) -> x == 0 ? null : "fern" + x);
         assertEquals("fern1", plant.read(null, 1, 0, 0, null));
         assertThrows(IllegalStateException.class, () -> plant.read(null, 0, 0, 0, null));
+    }
+
+    @Test
+    void eachItemReaderGetsTheResultOfTheReaderBefore() {
+        final int DEFAULT_LEVEL = 7;
+        ContextualProperty<Integer> level = ContextualProperty
+                .ofInteger("level", 3, 12, DEFAULT_LEVEL, (access, x, y, z, state) -> x);
+        ContextualProperty<Integer> copy = ContextualProperty
+                .ofInteger("copy", 3, 12, DEFAULT_LEVEL, (access, x, y, z, state) -> x);
+        for (int value : level.getValues()) {
+            PropertyDefinition.Builder builder = new PropertyDefinition.Builder("test:block");
+            builder.add(level, copy);
+            builder.addItemReader((stack, state) -> state.with(level, value));
+            builder.addItemReader((stack, state) -> state.with(copy, state.get(level)));
+            PropertyDefinition definition = builder.build();
+            BlockState state = BlockState.createRegisteredState(null, 0, definition, definition.getSavedDefaults());
+            ContextualState defaults = new ContextualState(state, definition.getContextualDefaults());
+
+            assertEquals(value, definition.readItemState(null, defaults).get(copy));
+            assertEquals(DEFAULT_LEVEL, defaults.get(level));
+            assertThrows(IllegalArgumentException.class, () -> defaults.with(level, 2));
+            assertThrows(IllegalArgumentException.class, () -> defaults.with(level, 13));
+        }
     }
 
     private static PropertyDefinition define(BlockProperty<?>... properties) {

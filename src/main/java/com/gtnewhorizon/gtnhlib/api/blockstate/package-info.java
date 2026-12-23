@@ -25,6 +25,7 @@
  * <a href="https://github.com/GTNewHorizons/Palettized">Palettized</a>.</li>
  * <li>{@link IBlockWithProperties} gives a block its properties.</li>
  * <li>{@link BlockStates} reads and changes the values in a world.</li>
+ * <li>{@link ContextualState} has the values of each kind of property, for an item or a block in a world.</li>
  * <li>{@link BlockState} is one combination of a block, the metadata, and a value for each {@link SavedProperty}.</li>
  * </ul>
  */

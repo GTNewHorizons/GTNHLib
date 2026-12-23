@@ -138,6 +138,10 @@ public abstract class BlockProperty<T> {
         return index != null ? index : -1;
     }
 
+    boolean hasValue(@Nullable Object value) {
+        return isUnlisted() ? value != null : indexOf(value) >= 0;
+    }
+
     /**
      * Returns the text for {@code value} in saves and messages, such as {@code east} for {@code EAST}.
      *
@@ -163,9 +167,18 @@ public abstract class BlockProperty<T> {
     /** Returns the value for a block with the property. {@code state} is the {@code BlockState} at the position. */
     abstract T read(IBlockAccess access, int x, int y, int z, BlockState state);
 
-    IllegalArgumentException rejectValue(Object value) {
+    IllegalArgumentException rejectValue(@Nullable Object value) {
         return new IllegalArgumentException(
-                "Block property '" + name + "' doesn't have the value " + value + " (expected one of " + values + ")");
+                "Block property '" + name
+                        + "' doesn't have the value "
+                        + value
+                        + " (expected "
+                        + describeValues()
+                        + ")");
+    }
+
+    String describeValues() {
+        return isUnlisted() ? "a value" : "one of " + values;
     }
 
     @Override
