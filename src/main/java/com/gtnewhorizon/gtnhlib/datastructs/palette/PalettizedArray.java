@@ -250,32 +250,14 @@ public final class PalettizedArray<T> {
     }
 
     public PalettizedArray<T> copy() {
-        return copyEntries(bits, palette == null ? null : palette.clone(), paletteSize, null, null);
-    }
-
-    // copies the entries in index order, and maps each index through `remap` when `remap` isn't null. When `used` isn't
-    // null, sets `used[i]` for each index `i` that an entry has
-    private PalettizedArray<T> copyEntries(int targetBits, @Nullable int[] targetPalette, int targetPaletteSize,
-            @Nullable int[] remap, @Nullable boolean[] used) {
-        PalettizedArray<T> copy = new PalettizedArray<>(size, targetBits, targetPalette, targetPaletteSize, resolver);
-        if (remap == null && used == null && targetBits == bits) {
-            System.arraycopy(words, 0, copy.words, 0, copy.words.length);
-            copy.uncheckedPadding = uncheckedPadding;
-            return copy;
-        }
-        int entry = 0;
-        for (int word = 0; word < copy.words.length; word++) {
-            long packed = 0;
-            int end = Math.min(entry + copy.valuesPerWord, size);
-            for (int shift = 0; entry < end; entry++, shift += targetBits) {
-                int stored = readStored(entry);
-                if (used != null) {
-                    used[stored] = true;
-                }
-                packed |= (long) (remap == null ? stored : remap[stored]) << shift;
-            }
-            copy.words[word] = packed;
-        }
+        PalettizedArray<T> copy = new PalettizedArray<>(
+                size,
+                bits,
+                palette == null ? null : palette.clone(),
+                paletteSize,
+                resolver);
+        System.arraycopy(words, 0, copy.words, 0, words.length);
+        copy.uncheckedPadding = uncheckedPadding;
         return copy;
     }
 
@@ -295,12 +277,13 @@ public final class PalettizedArray<T> {
         if (bits == 0) {
             return this;
         }
-        int[] counts = countEntriesPerIndex();
-        int[] remap = new int[counts.length];
+        boolean[] used = new boolean[palette.length];
+        markUsed(used);
+        int[] remap = new int[palette.length];
         int[] usedValues = new int[paletteSize];
         int usedSize = 0;
-        for (int i = 0; i < counts.length; i++) {
-            if (counts[i] == 0) {
+        for (int i = 0; i < used.length; i++) {
+            if (!used[i]) {
                 continue;
             }
             if (i >= paletteSize) {
@@ -314,7 +297,63 @@ public final class PalettizedArray<T> {
             return this;
         }
         int[] narrowPalette = Arrays.copyOf(usedValues, 1 << narrowBits);
-        return copyEntries(narrowBits, narrowPalette, usedSize, remap, null);
+        return copyNarrower(narrowBits, narrowPalette, usedSize, remap);
+    }
+
+    // sets `used[i]` for each index `i` that an entry has
+    private void markUsed(boolean[] used) {
+        // narrow() must not miss a damaged index not in the palette
+        boolean hasFewestBits = paletteSize > 1 && countBitsToHold(paletteSize - 1) == bits;
+        int usedSize = 0;
+        long previous = ~words[0];
+        for (int i = 0; i < words.length; i++) {
+            long word = words[i];
+            // a section of terrain has many equal words in a row
+            if (word == previous) {
+                continue;
+            }
+            previous = word;
+            for (int entries = countEntriesOfWord(i); entries > 0; entries--, word >>>= bits) {
+                int stored = (int) word & mask;
+                if (!used[stored]) {
+                    used[stored] = true;
+                    usedSize++;
+                }
+            }
+            if (hasFewestBits && usedSize == paletteSize) {
+                return;
+            }
+        }
+    }
+
+    // copies the entries into the same number of bits or fewer, one word at a time
+    private PalettizedArray<T> copyNarrower(int targetBits, int[] targetPalette, int targetPaletteSize, int[] remap) {
+        PalettizedArray<T> copy = new PalettizedArray<>(size, targetBits, targetPalette, targetPaletteSize, resolver);
+        if (targetBits == 0) {
+            return copy;
+        }
+        int wordsPerCopiedWord = bits / targetBits;
+        int copiedWordBits = valuesPerWord * targetBits;
+        long previous = 0;
+        long packed = 0;
+        for (int i = 0; i < words.length; i++) {
+            long word = words[i];
+            int entries = countEntriesOfWord(i);
+            // countEntriesWithIndex() expects index 0 in the unused fields of the last word
+            if (i == 0 || word != previous || entries < valuesPerWord) {
+                previous = word;
+                packed = 0;
+                for (int shift = 0; entries > 0; entries--, word >>>= bits, shift += targetBits) {
+                    packed |= (long) remap[(int) word & mask] << shift;
+                }
+            }
+            copy.words[i / wordsPerCopiedWord] |= packed << i % wordsPerCopiedWord * copiedWordBits;
+        }
+        return copy;
+    }
+
+    private int countEntriesOfWord(int word) {
+        return Math.min(valuesPerWord, size - word * valuesPerWord);
     }
 
     /** Copies the values into {@code target}, which needs at least as many entries as the array. */
@@ -422,11 +461,17 @@ public final class PalettizedArray<T> {
             counts[0] = size;
             return counts;
         }
-        int entry = 0;
-        for (long word : words) {
-            int end = Math.min(entry + valuesPerWord, size);
-            for (int shift = 0; entry < end; entry++, shift += bits) {
-                counts[(int) (word >>> shift) & mask]++;
+        int next;
+        for (int i = 0; i < words.length; i = next) {
+            long word = words[i];
+            int entries = countEntriesOfWord(i);
+            // equal words have the same counts. The last word can have fewer entries
+            next = i + 1;
+            while (next < words.length && words[next] == word && countEntriesOfWord(next) == entries) {
+                next++;
+            }
+            for (; entries > 0; entries--, word >>>= bits) {
+                counts[(int) word & mask] += next - i;
             }
         }
         return counts;
@@ -538,22 +583,53 @@ public final class PalettizedArray<T> {
      */
     private PalettizedArray<T> resizeFor(int value) {
         if (palette == null) {
-            return copyEntries(countBitsToHold(value), null, 0, null, null);
+            return copyWithoutPalette(value);
+        }
+        if (bits == 0) {
+            return copyWider();
         }
         boolean[] used = new boolean[palette.length];
-        PalettizedArray<T> grown;
-        if (paletteSize < MAX_PALETTE_SIZE) {
-            int widerBits = bits == 0 ? 1 : bits * 2;
-            grown = copyEntries(widerBits, Arrays.copyOf(palette, 1 << widerBits), paletteSize, null, used);
-        } else {
-            int maxValue = value;
-            for (int i = 0; i < paletteSize; i++) {
-                maxValue = Math.max(maxValue, palette[i]);
-            }
-            grown = copyEntries(countBitsToHold(maxValue), null, 0, palette, used);
-        }
+        markUsed(used);
         PalettizedArray<T> compacted = compact(used);
-        return compacted != null ? compacted : grown;
+        if (compacted != null) {
+            return compacted;
+        }
+        return paletteSize < MAX_PALETTE_SIZE ? copyWider() : copyWithoutPalette(value);
+    }
+
+    // copies the entries into the next number of bits, half a word at a time
+    private PalettizedArray<T> copyWider() {
+        int widerBits = bits == 0 ? 1 : bits * 2;
+        int[] widerPalette = Arrays.copyOf(palette, 1 << widerBits);
+        PalettizedArray<T> copy = new PalettizedArray<>(size, widerBits, widerPalette, paletteSize, resolver);
+        if (bits == 0) {
+            return copy;
+        }
+        int previous = 0;
+        long packed = 0;
+        for (int i = 0; i < copy.words.length; i++) {
+            int half = (int) (words[i / 2] >>> i % 2 * Integer.SIZE);
+            if (half != previous) {
+                previous = half;
+                packed = 0;
+                for (int shift = 0; shift < Long.SIZE; shift += widerBits, half >>>= bits) {
+                    packed |= (long) (half & mask) << shift;
+                }
+            }
+            copy.words[i] = packed;
+        }
+        return copy;
+    }
+
+    // the copy stores the values themselves, and has room for `value`
+    private PalettizedArray<T> copyWithoutPalette(int value) {
+        int[] values = new int[size];
+        copyValues(values);
+        int maxValue = value;
+        for (int entryValue : values) {
+            maxValue = Math.max(maxValue, entryValue);
+        }
+        return packValues(values, countBitsToHold(maxValue), null, 0, resolver);
     }
 
     /**
@@ -574,7 +650,7 @@ public final class PalettizedArray<T> {
         if (newSize == paletteSize) {
             return null;
         }
-        return copyEntries(bits, newPalette, newSize, remap, null);
+        return copyNarrower(bits, newPalette, newSize, remap);
     }
 
     // rounded up to a power of 2
