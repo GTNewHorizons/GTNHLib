@@ -142,7 +142,11 @@ class PalettizedArrayTest {
 
         assertHasValues(expected, narrowed);
         boolean hasPalette = remainingPool.length <= MAX_PALETTE_SIZE;
-        assertEquals(hasPalette ? remainingPool.length : 0, narrowed.getPaletteSize());
+        if (narrowed.getBits() < array.getBits()) {
+            assertEquals(hasPalette ? remainingPool.length : 0, narrowed.getPaletteSize());
+        } else {
+            assertSame(array, narrowed);
+        }
         if (narrowed.getBits() > 0) {
             int narrowerBits = narrowed.getBits() / 2;
             int largestStored = hasPalette ? remainingPool.length - 1 : maxValue;

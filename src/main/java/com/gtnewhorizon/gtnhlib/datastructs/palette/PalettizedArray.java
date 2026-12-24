@@ -262,7 +262,7 @@ public final class PalettizedArray<T> {
     }
 
     /**
-     * Returns a copy without unused palette values at the fewest bits, or this array when that changes nothing. An
+     * Returns a copy at the fewest bits without unused palette values, or this array when it has the fewest bits. An
      * array without a palette gets one again when 256 or fewer distinct values remain. Frees the hash table that
      * {@link #set} finds a palette value with, and the next {@link #set} builds the hash table again.
      */
@@ -293,7 +293,7 @@ public final class PalettizedArray<T> {
             usedValues[usedSize++] = palette[i];
         }
         int narrowBits = usedSize == 1 ? 0 : countBitsToHold(usedSize - 1);
-        if (usedSize == paletteSize && narrowBits == bits) {
+        if (narrowBits == bits) {
             return this;
         }
         int[] narrowPalette = Arrays.copyOf(usedValues, 1 << narrowBits);
