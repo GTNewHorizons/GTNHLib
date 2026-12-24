@@ -175,6 +175,10 @@ public final class BlockStates {
      * updated. If the light of the block depends on the {@code BlockState}, call {@link World#func_147451_t} after this
      * method.
      *
+     * <p>
+     * A fake world doesn't store {@link SavedProperty} values. When {@code state} has a saved value other than the
+     * default, this method returns false there and doesn't change the block.
+     *
      * @throws IllegalStateException if the block has a {@link SavedProperty} and no storage is registered
      */
     public static boolean setState(World world, int x, int y, int z, BlockState state, int flags) {
@@ -186,6 +190,9 @@ public final class BlockStates {
             throw new IllegalStateException(
                     "Block state " + state
                             + " has saved properties, which need a mod that stores them (install Palettized)");
+        }
+        if (state.getSavedValues() != state.getDefinition().getSavedDefaults()) {
+            return false;
         }
         if (world.getBlock(x, y, z) == state.getBlock()) {
             return world.setBlockMetadataWithNotify(x, y, z, state.getMetadata(), flags);
