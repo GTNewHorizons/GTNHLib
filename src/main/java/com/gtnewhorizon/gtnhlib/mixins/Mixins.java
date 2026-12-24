@@ -66,6 +66,7 @@ public enum Mixins implements IMixins {
             .addCommonMixins("fml.MixinJarDiscoverer").setPhase(Phase.EARLY).addExcludedMod(TargetMods.LWJGL3IFY)),
     PICK_BLOCK_TRAP(Side.CLIENT, "MixinMinecraft_PickBlockTrap"),
     OUTLINE_SHAPE_RAY_TRACE(Side.COMMON, "MixinBlock_OutlineShapeRayTrace"),
+    BLOCK_STATES(Side.COMMON, "MixinBlock_BlockStates"),
 
     ENHANCED_INFUSION_RECIPE(new MixinBuilder(
             "Allow Thaumcraft Infusion Recipes to transform items instead of consuming them in an EnhancedInfusionRecipe")

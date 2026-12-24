@@ -31,6 +31,8 @@ import com.google.gson.JsonSyntaxException;
 /// elide the copy.
 ///
 /// [TValue] must implement [Object#hashCode()] and [Object#equals(Object)] properly.
+/// @deprecated Use the block properties of [com.gtnewhorizon.gtnhlib.api.blockstate].
+@Deprecated
 public interface BlockProperty<TValue> {
 
     String getName();
