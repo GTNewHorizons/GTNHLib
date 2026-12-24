@@ -7,6 +7,8 @@ import com.gtnewhorizon.gtnhlib.blockstate.properties.FloatBlockProperty.FloatMe
 import com.gtnewhorizon.gtnhlib.blockstate.properties.IntegerBlockProperty;
 import com.gtnewhorizon.gtnhlib.blockstate.properties.IntegerBlockProperty.IntegerMetaBlockProperty;
 
+/** @deprecated Use the block properties of {@link com.gtnewhorizon.gtnhlib.api.blockstate}. */
+@Deprecated
 public enum BlockPropertyTrait {
     /// If this property can interact with blocks in the world
     SupportsWorld,
