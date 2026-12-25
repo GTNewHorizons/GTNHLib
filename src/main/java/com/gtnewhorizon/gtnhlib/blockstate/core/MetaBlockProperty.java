@@ -11,6 +11,8 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 /// A property whose value is solely determined by block metadata.
+/// @deprecated Use the block properties of [com.gtnewhorizon.gtnhlib.api.blockstate].
+@Deprecated
 public interface MetaBlockProperty<T> extends BlockProperty<T> {
 
     int getMeta(T value, int existing);
