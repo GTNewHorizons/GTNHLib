@@ -1,5 +1,6 @@
 package com.gtnewhorizon.gtnhlib.chat.customcomponents;
 
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketBuffer;
 
@@ -30,7 +31,13 @@ public class ChatComponentItemName extends AbstractChatComponentBuffer<ChatCompo
 
     @Override
     public String getUnformattedTextForChat() {
-        return stack == null ? "" : stack.getDisplayName();
+        if (stack == null) return "";
+        try {
+            return stack.getDisplayName();
+        } catch (Exception e) {
+            // Some items fail for an unknown damage value
+            return String.valueOf(Item.itemRegistry.getNameForObject(stack.getItem()));
+        }
     }
 
     @Override
