@@ -160,6 +160,13 @@ public final class PalettizedArray<T> {
         for (int word = 0; word < array.words.length && 2 * word + 1 < wordHalves.length; word++) {
             array.words[word] = wordHalves[2 * word] & 0xFFFFFFFFL | (long) wordHalves[2 * word + 1] << Integer.SIZE;
         }
+        // a size that isn't a multiple of the entries per word leaves unused fields in the last word, and damaged input
+        // can have bits set there. countEntriesWithIndex() expects index 0 in those fields
+        int lastWord = array.words.length - 1;
+        int lastWordBits = array.countEntriesOfWord(lastWord) * bits;
+        if (bits > 0 && lastWordBits < Long.SIZE) {
+            array.words[lastWord] &= (1L << lastWordBits) - 1;
+        }
         array.uncheckedPadding = palette != null && paletteSize < palette.length;
         return array;
     }
@@ -302,7 +309,8 @@ public final class PalettizedArray<T> {
 
     // sets `used[i]` for each index `i` that an entry has
     private void markUsed(boolean[] used) {
-        // narrow() must not miss a damaged index not in the palette
+        // when the array has the fewest bits, narrow() returns the array once every palette index is found. Otherwise
+        // narrow() needs every index, because a damaged index past the palette keeps the array as it is
         boolean hasFewestBits = paletteSize > 1 && countBitsToHold(paletteSize - 1) == bits;
         int usedSize = 0;
         long previous = ~words[0];
