@@ -24,6 +24,14 @@ public abstract class MixinBlock_OutlineShapeRayTrace {
         if (shape == null || shape.isEmpty()) return;
         // Vanilla's ray trace does this first; hit particles read the bounds.
         ((Block) (Object) this).setBlockBoundsBasedOnState(world, x, y, z);
-        cir.setReturnValue(shape.rayTrace(x, y, z, start, end));
+        MovingObjectPosition hit = shape.rayTrace(x, y, z, start, end);
+        OutlineShape interaction = shapedBlock.getInteractionShape(world, x, y, z);
+        if (hit != null && interaction != null && !interaction.isEmpty()) {
+            MovingObjectPosition override = interaction.rayTrace(x, y, z, start, end);
+            if (override != null && override.hitVec.squareDistanceTo(start) < hit.hitVec.squareDistanceTo(start)) {
+                hit.sideHit = override.sideHit;
+            }
+        }
+        cir.setReturnValue(hit);
     }
 }
