@@ -27,6 +27,7 @@
  * <li>{@link BlockStates} reads and changes the values in a world.</li>
  * <li>{@link ContextualState} has the values of each kind of property, for an item or a block in a world.</li>
  * <li>{@link BlockState} is one combination of a block, the metadata, and a value for each {@link SavedProperty}.</li>
+ * <li>{@link PaletteQueries} checks which blocks a loaded section has, and counts them.</li>
  * </ul>
  */
 @ParametersAreNonnullByDefault

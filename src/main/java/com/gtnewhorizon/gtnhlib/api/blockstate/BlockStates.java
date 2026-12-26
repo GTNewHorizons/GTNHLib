@@ -18,12 +18,14 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
 import org.jetbrains.annotations.ApiStatus;
 
 import com.github.bsideup.jabel.Desugar;
 import com.gtnewhorizon.gtnhlib.GTNHLib;
 import com.gtnewhorizon.gtnhlib.blockstate.mixin.BlockStateHolder;
+import com.gtnewhorizon.gtnhlib.datastructs.palette.PalettizedArray;
 
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.LoaderState;
@@ -127,6 +129,12 @@ public final class BlockStates {
         boolean isWorldState = world instanceof WorldServer || (stored.getBlock() == world.getBlock(x, y, z)
                 && stored.getMetadata() == world.getBlockMetadata(x, y, z));
         return isWorldState ? stored : null;
+    }
+
+    @Nullable
+    static PalettizedArray<BlockState> findSectionStates(ExtendedBlockStorage section) {
+        IBlockStateStorage registered = storage;
+        return registered != null ? registered.getSectionStates(section) : null;
     }
 
     /**
