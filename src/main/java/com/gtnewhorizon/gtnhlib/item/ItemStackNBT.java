@@ -6,13 +6,17 @@ import java.util.Set;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTTagByteArray;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagIntArray;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.Constants.NBT;
 
 import org.apache.commons.lang3.StringUtils;
+import org.intellij.lang.annotations.MagicConstant;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.NotNullByDefault;
 import org.jetbrains.annotations.Nullable;
 
 // spotless:off
@@ -66,16 +70,17 @@ import org.jetbrains.annotations.Nullable;
 /// - Setter methods automatically create the underlying [NBTTagCompound] if it does not exist.
 /// - [#removeTag(ItemStack, String)] and its instance counterpart will automatically remove the entire compound
 ///   from the stack if it becomes empty, preventing unnecessary NBT data.
+@SuppressWarnings({"unused", "UnstableApiUsage"})
+@NotNullByDefault
 public final class ItemStackNBT {
 // spotless:on
 
     private static final byte[] EMPTY_BYTE_ARRAY = new byte[0];
     private static final int[] EMPTY_INT_ARRAY = new int[0];
 
-    @NotNull
     private final ItemStack stack;
 
-    private ItemStackNBT(@NotNull ItemStack stack) {
+    private ItemStackNBT(ItemStack stack) {
         this.stack = stack;
     }
 
@@ -191,14 +196,15 @@ public final class ItemStackNBT {
         return Collections.emptySet();
     }
 
+    @MagicConstant(valuesFromClass = Constants.NBT.class)
     public byte getTagId(String key) {
         if (stack.hasTagCompound()) {
             return stack.getTagCompound().func_150299_b(key);
         }
-        return 0;
+        return Constants.NBT.TAG_END;
     }
 
-    public NBTBase getTag(String key) {
+    public @Nullable NBTBase getTag(String key) {
         if (stack.hasTagCompound()) {
             return stack.getTagCompound().getTag(key);
         }
@@ -206,95 +212,90 @@ public final class ItemStackNBT {
     }
 
     public byte getByte(String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getByte(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTBase.NBTPrimitive primitive) {
+            return primitive.func_150290_f();
         }
         return 0;
     }
 
     public short getShort(String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getShort(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTBase.NBTPrimitive primitive) {
+            return primitive.func_150289_e();
         }
         return 0;
     }
 
     public int getInteger(String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getInteger(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTBase.NBTPrimitive primitive) {
+            return primitive.func_150287_d();
         }
         return 0;
     }
 
     public long getLong(String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getLong(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTBase.NBTPrimitive primitive) {
+            return primitive.func_150291_c();
         }
         return 0L;
     }
 
     public float getFloat(String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getFloat(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTBase.NBTPrimitive primitive) {
+            return primitive.func_150288_h();
         }
         return 0.0F;
     }
 
     public double getDouble(String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getDouble(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTBase.NBTPrimitive primitive) {
+            return primitive.func_150286_g();
         }
         return 0.0D;
     }
 
     public String getString(String key) {
         if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getString(key);
+            NBTBase tag = stack.getTagCompound().getTag(key);
+            return tag != null ? tag.func_150285_a_() : "";
         }
         return "";
     }
 
     public byte[] getByteArray(String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getByteArray(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTTagByteArray ba) {
+            return ba.func_150292_c();
         }
         return EMPTY_BYTE_ARRAY;
     }
 
     public int[] getIntArray(String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getIntArray(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTTagIntArray ia) {
+            return ia.func_150302_c();
         }
         return EMPTY_INT_ARRAY;
     }
 
     @Nullable
     public NBTTagCompound getCompoundTag(String key) {
-        if (stack.hasTagCompound()) {
-            final NBTTagCompound nbt = stack.getTagCompound();
-            if (nbt.hasKey(key, NBT.TAG_COMPOUND)) {
-                return nbt.getCompoundTag(key);
-            }
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTTagCompound compound) {
+            return compound;
         }
         return null;
     }
 
     @Nullable
-    public NBTTagList getTagList(String key, int type) {
-        if (stack.hasTagCompound()) {
-            final NBTTagCompound nbt = stack.getTagCompound();
-            if (nbt.hasKey(key, NBT.TAG_LIST)) {
-                return nbt.getTagList(key, type);
+    public NBTTagList getTagList(String key, @MagicConstant(valuesFromClass = Constants.NBT.class) int type) {
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTTagList list) {
+            // noinspection MagicConstant
+            if (list.func_150303_d() == type || list.func_150303_d() == 0) {
+                return list;
             }
         }
         return null;
     }
 
     public boolean getBoolean(String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getBoolean(key);
-        }
-        return false;
+        return getByte(key) != 0;
     }
 
     /**
@@ -322,7 +323,7 @@ public final class ItemStackNBT {
         return stack.hasTagCompound() && stack.getTagCompound().hasKey(key);
     }
 
-    public boolean hasKey(String key, int type) {
+    public boolean hasKey(String key, @MagicConstant(valuesFromClass = Constants.NBT.class) int type) {
         return stack.hasTagCompound() && stack.getTagCompound().hasKey(key, type);
     }
 
@@ -468,13 +469,15 @@ public final class ItemStackNBT {
         return Collections.emptySet();
     }
 
+    @MagicConstant(valuesFromClass = Constants.NBT.class)
     public static byte getTagId(ItemStack stack, String key) {
         if (stack.hasTagCompound()) {
             return stack.getTagCompound().func_150299_b(key);
         }
-        return 0;
+        return NBT.TAG_END;
     }
 
+    @Nullable
     public static NBTBase getTag(ItemStack stack, String key) {
         if (stack.hasTagCompound()) {
             return stack.getTagCompound().getTag(key);
@@ -483,95 +486,91 @@ public final class ItemStackNBT {
     }
 
     public static byte getByte(ItemStack stack, String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getByte(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTBase.NBTPrimitive primitive) {
+            return primitive.func_150290_f();
         }
         return 0;
     }
 
     public static short getShort(ItemStack stack, String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getShort(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTBase.NBTPrimitive primitive) {
+            return primitive.func_150289_e();
         }
         return 0;
     }
 
     public static int getInteger(ItemStack stack, String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getInteger(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTBase.NBTPrimitive primitive) {
+            return primitive.func_150287_d();
         }
         return 0;
     }
 
     public static long getLong(ItemStack stack, String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getLong(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTBase.NBTPrimitive primitive) {
+            return primitive.func_150291_c();
         }
         return 0L;
     }
 
     public static float getFloat(ItemStack stack, String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getFloat(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTBase.NBTPrimitive primitive) {
+            return primitive.func_150288_h();
         }
         return 0.0F;
     }
 
     public static double getDouble(ItemStack stack, String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getDouble(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTBase.NBTPrimitive primitive) {
+            return primitive.func_150286_g();
         }
         return 0.0D;
     }
 
     public static String getString(ItemStack stack, String key) {
         if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getString(key);
+            NBTBase tag = stack.getTagCompound().getTag(key);
+            return tag != null ? tag.func_150285_a_() : "";
         }
         return "";
     }
 
     public static byte[] getByteArray(ItemStack stack, String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getByteArray(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTTagByteArray ba) {
+            return ba.func_150292_c();
         }
         return EMPTY_BYTE_ARRAY;
     }
 
     public static int[] getIntArray(ItemStack stack, String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getIntArray(key);
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTTagIntArray ia) {
+            return ia.func_150302_c();
         }
         return EMPTY_INT_ARRAY;
     }
 
     @Nullable
     public static NBTTagCompound getCompoundTag(ItemStack stack, String key) {
-        if (stack.hasTagCompound()) {
-            final NBTTagCompound nbt = stack.getTagCompound();
-            if (nbt.hasKey(key, NBT.TAG_COMPOUND)) {
-                return nbt.getCompoundTag(key);
-            }
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTTagCompound compound) {
+            return compound;
         }
         return null;
     }
 
     @Nullable
-    public static NBTTagList getTagList(ItemStack stack, String key, int type) {
-        if (stack.hasTagCompound()) {
-            final NBTTagCompound nbt = stack.getTagCompound();
-            if (nbt.hasKey(key, NBT.TAG_LIST)) {
-                return nbt.getTagList(key, type);
+    public static NBTTagList getTagList(ItemStack stack, String key,
+            @MagicConstant(valuesFromClass = Constants.NBT.class) int type) {
+        if (stack.hasTagCompound() && stack.getTagCompound().getTag(key) instanceof NBTTagList list) {
+            // noinspection MagicConstant
+            if (list.func_150303_d() == type || list.func_150303_d() == 0) {
+                return list;
             }
         }
         return null;
     }
 
     public static boolean getBoolean(ItemStack stack, String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().getBoolean(key);
-        }
-        return false;
+        return getByte(stack, key) != 0;
     }
 
     /**
@@ -596,17 +595,12 @@ public final class ItemStackNBT {
     // region static util methods
 
     public static boolean hasKey(ItemStack stack, String key) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().hasKey(key);
-        }
-        return false;
+        return stack.hasTagCompound() && stack.getTagCompound().hasKey(key);
     }
 
-    public static boolean hasKey(ItemStack stack, String key, int type) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().hasKey(key, type);
-        }
-        return false;
+    public static boolean hasKey(ItemStack stack, String key,
+            @MagicConstant(valuesFromClass = Constants.NBT.class) int type) {
+        return stack.hasTagCompound() && stack.getTagCompound().hasKey(key, type);
     }
 
     public static void removeTag(ItemStack stack, String key) {
@@ -620,10 +614,7 @@ public final class ItemStackNBT {
     }
 
     public static boolean hasNoTags(ItemStack stack) {
-        if (stack.hasTagCompound()) {
-            return stack.getTagCompound().hasNoTags();
-        }
-        return true;
+        return !stack.hasTagCompound() || stack.getTagCompound().hasNoTags();
     }
 
     @Nullable
@@ -650,7 +641,7 @@ public final class ItemStackNBT {
     /// This does *not* check if the enchantment is valid for the item, it just applies it.
     ///
     /// @throws IllegalStateException if any of the enchantments on the item are ill-formed.
-    public static void enchant(@NotNull ItemStack stack, short enchantmentId, short level) {
+    public static void enchant(ItemStack stack, short enchantmentId, short level) {
         ensureInitialized(stack);
         var enchantmentList = ItemStackNBT.getTagList(stack, "ench", NBT.TAG_COMPOUND);
         if (enchantmentList == null) {
@@ -685,7 +676,6 @@ public final class ItemStackNBT {
      * This method returns the NBTTagCompound attached to the ItemStack, if it is not present it creates one and returns
      * it. This method defeats the whole point of the api, only use if you absolutely need the NBTTagCompound to exist.
      */
-    @NotNull
     public static NBTTagCompound get(ItemStack stack) {
         if (!stack.hasTagCompound()) {
             stack.setTagCompound(new NBTTagCompound());
