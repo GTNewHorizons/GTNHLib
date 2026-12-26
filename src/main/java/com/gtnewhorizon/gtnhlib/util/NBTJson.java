@@ -30,12 +30,6 @@ public class NBTJson {
 
     private static final Pattern numberPattern = Pattern
             .compile("^([-+]?\\d{1,20}(?:\\.?\\d+(?:[eE][-+]?\\d+)?)?)([bBsSlLfFdD]?)$");
-    /**
-     * in case someone actually puts a "+" signed unsigned int into a json
-     *
-     * @see Integer#parseUnsignedInt(String)
-     */
-    private static final int UNSIGNED_INT_STRING_LENGTH = 12;
 
     public static String toJson(NBTTagCompound tag) {
         return toJson(toJsonObject(tag));
@@ -129,41 +123,11 @@ public class NBTJson {
     public static NBTBase toNbt(JsonElement jsonElement) {
         if (jsonElement instanceof JsonPrimitive jsonPrimitive) {
             // Number or String
-            final String jsonString = jsonPrimitive.getAsString();
-            final Matcher m = numberPattern.matcher(jsonString);
-            if (m.matches()) {
-                // Number
-                final String numberString = m.group(1);
-                if (m.groupCount() == 2 && !m.group(2).isEmpty()) {
-                    final char numberType = m.group(2).charAt(0);
-                    switch (numberType) {
-                        case 'b':
-                        case 'B':
-                            return new NBTTagByte(Byte.parseByte(numberString));
-                        case 's':
-                        case 'S':
-                            return new NBTTagShort(Short.parseShort(numberString));
-                        case 'l':
-                        case 'L':
-                            return new NBTTagLong(Long.parseLong(numberString));
-                        case 'f':
-                        case 'F':
-                            return new NBTTagFloat(Float.parseFloat(numberString));
-                        case 'd':
-                        case 'D':
-                            return new NBTTagDouble(Double.parseDouble(numberString));
-                    }
-                } else {
-                    if (numberString.indexOf('.') >= 0 || numberString.indexOf('e') >= 0
-                            || numberString.indexOf('E') >= 0)
-                        return new NBTTagDouble(Double.parseDouble(numberString));
-                    else if (numberString.length() <= UNSIGNED_INT_STRING_LENGTH)
-                        return new NBTTagInt(Integer.parseInt(numberString));
-                    else return new NBTTagString(jsonString);
-                }
-            } else {
-                // String
-                return new NBTTagString(jsonString);
+            try {
+                return parsePrimitive(jsonPrimitive);
+            } catch (NumberFormatException e) {
+                // Looks like a number but doesn't fit its type, so keep it as text
+                return new NBTTagString(jsonPrimitive.getAsString());
             }
         } else if (jsonElement instanceof JsonArray jsonArray) {
             // NBTTagIntArray or NBTTagList
@@ -207,6 +171,42 @@ public class NBTJson {
         }
 
         throw new IllegalArgumentException("Unhandled element " + jsonElement);
+    }
+
+    private static NBTBase parsePrimitive(JsonPrimitive jsonPrimitive) {
+        final String jsonString = jsonPrimitive.getAsString();
+        final Matcher m = numberPattern.matcher(jsonString);
+        if (!m.matches()) return new NBTTagString(jsonString);
+
+        final String numberString = m.group(1);
+        if (!m.group(2).isEmpty()) {
+            switch (m.group(2).charAt(0)) {
+                case 'b':
+                case 'B':
+                    return new NBTTagByte(Byte.parseByte(numberString));
+                case 's':
+                case 'S':
+                    return new NBTTagShort(Short.parseShort(numberString));
+                case 'l':
+                case 'L':
+                    return new NBTTagLong(Long.parseLong(numberString));
+                case 'f':
+                case 'F':
+                    return new NBTTagFloat(Float.parseFloat(numberString));
+                case 'd':
+                case 'D':
+                    return new NBTTagDouble(Double.parseDouble(numberString));
+            }
+        }
+
+        // toJsonObject writes ints as bare JSON numbers and every other number with a suffix, so a quoted number
+        // without one was a string tag.
+        if (jsonPrimitive.isString()) return new NBTTagString(jsonString);
+
+        if (numberString.indexOf('.') >= 0 || numberString.indexOf('e') >= 0 || numberString.indexOf('E') >= 0) {
+            return new NBTTagDouble(Double.parseDouble(numberString));
+        }
+        return new NBTTagInt(Integer.parseInt(numberString));
     }
 
     protected static JsonObject createEmptyList(Object obj) {
