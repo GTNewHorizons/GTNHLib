@@ -1,4 +1,4 @@
-package com.gtnewhorizon.gtnhlib.client.ResourcePackUpdater;
+package com.gtnewhorizon.gtnhlib.client.resourcePackUpdateChecker;
 
 final class PackVersion implements Comparable<PackVersion> {
 

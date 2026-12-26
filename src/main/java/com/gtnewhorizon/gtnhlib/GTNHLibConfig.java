@@ -45,6 +45,10 @@ public class GTNHLibConfig {
     @Config.DefaultBoolean(true)
     public static boolean enableResourcePackUpdateCheck;
 
+    @Config.Comment("Run the automatic resource pack update check in a development environment")
+    @Config.DefaultBoolean(false)
+    public static boolean enableResourcePackUpdateCheckInDev;
+
     @Config.Comment("Enable GTNH Team commands")
     @Config.DefaultBoolean(true)
     public static boolean enableTeamCommands;

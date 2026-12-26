@@ -11,10 +11,10 @@ import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.common.MinecraftForge;
 
-import com.gtnewhorizon.gtnhlib.client.ResourcePackUpdater.ResourcePackUpdateEventHandler;
 import com.gtnewhorizon.gtnhlib.client.model.ModelISBRH;
 import com.gtnewhorizon.gtnhlib.client.model.loading.ModelRegistry;
 import com.gtnewhorizon.gtnhlib.client.renderer.postprocessing.shaders.UniversiumShader;
+import com.gtnewhorizon.gtnhlib.client.resourcePackUpdateChecker.ResourcePackUpdateCheckerEventHandler;
 import com.gtnewhorizon.gtnhlib.client.tooltip.LoreHandler;
 import com.gtnewhorizon.gtnhlib.color.ColorResource;
 import com.gtnewhorizon.gtnhlib.commands.CommandResourcePack;
@@ -84,7 +84,7 @@ public class ClientProxy extends CommonProxy {
         super.init(event);
         ClientCommandHandler.instance.registerCommand(new ItemInHandCommand());
         ClientCommandHandler.instance.registerCommand(new CommandResourcePack());
-        FMLCommonHandler.instance().bus().register(new ResourcePackUpdateEventHandler());
+        FMLCommonHandler.instance().bus().register(new ResourcePackUpdateCheckerEventHandler());
         UniversiumShader.init();
         ConfigurationManager.applyConfigEntries();
         if (Mods.DASHBOARD) {
