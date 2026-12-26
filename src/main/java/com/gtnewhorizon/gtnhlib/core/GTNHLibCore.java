@@ -19,6 +19,7 @@ import com.gtnewhorizon.gtnhlib.GTNHLibConfig;
 import com.gtnewhorizon.gtnhlib.config.ConfigException;
 import com.gtnewhorizon.gtnhlib.config.ConfigurationManager;
 import com.gtnewhorizon.gtnhlib.mixins.Mixins;
+import com.gtnewhorizon.gtnhlib.util.numberformatting.NumberFormatConfig;
 import com.gtnewhorizon.gtnhmixins.IEarlyMixinLoader;
 import com.gtnewhorizon.gtnhmixins.builders.IMixins;
 
@@ -55,6 +56,7 @@ public class GTNHLibCore implements IFMLLoadingPlugin, IEarlyMixinLoader {
         verifyDependencies();
         try {
             ConfigurationManager.registerConfig(GTNHLibConfig.class);
+            ConfigurationManager.registerConfig(NumberFormatConfig.class);
         } catch (ConfigException e) {
             throw new RuntimeException(e);
         }
@@ -76,12 +78,10 @@ public class GTNHLibCore implements IFMLLoadingPlugin, IEarlyMixinLoader {
             Set<String> cle = (Set<String>) cleF.get(Launch.classLoader);
             // for Brigadier and DFU
             cle.remove("com.mojang.");
-            // Thermos console log compat
-            boolean hybridServer = Launch.classLoader.getResource("org/bukkit/World.class") != null
-                    || Launch.classLoader.getResource("thermos/Thermos.class") != null;
-            if (hybridServer) {
-                cle.add("com.mojang.util.QueueLogAppender");
-            }
+            // Keep the dedicated server GUI log appender on the parent/system classloader.
+            // Otherwise Log4j and the server GUI may use different QueueLogAppender copies,
+            // leaving the standard GUI log section empty.
+            cle.add("com.mojang.util.QueueLogAppender");
         } catch (NoSuchFieldException | IllegalAccessException e) {
             throw new RuntimeException(e);
         }

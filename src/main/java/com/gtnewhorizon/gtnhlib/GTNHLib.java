@@ -3,6 +3,7 @@ package com.gtnewhorizon.gtnhlib;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import com.gtnewhorizon.gtnhlib.api.blockstate.BlockStates;
 import com.gtnewhorizon.gtnhlib.integration.mui2.CustomGuiTextures;
 import com.gtnewhorizon.gtnhlib.integration.mui2.CustomWidgetTheme;
 import com.gtnewhorizon.gtnhlib.integration.mui2.TeamGuiFactory;
@@ -17,6 +18,8 @@ import cpw.mods.fml.common.event.*;
         version = Tags.VERSION,
         name = GTNHLib.MODNAME,
         acceptedMinecraftVersions = "[1.7.10]",
+        // Before, since Dashboard itself requires GTNHLib
+        dependencies = "before:dashboard@[1.0.2,)",
         acceptableRemoteVersions = "[0.0.13,)")
 public class GTNHLib {
 
@@ -62,6 +65,11 @@ public class GTNHLib {
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
         proxy.postInit(event);
+    }
+
+    @Mod.EventHandler
+    public void loadComplete(FMLLoadCompleteEvent event) {
+        BlockStates.checkDefinitions();
     }
 
     @Mod.EventHandler

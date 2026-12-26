@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.gtnewhorizon.gtnhlib.chat.ItemHoverNbt;
 import com.gtnewhorizon.gtnhlib.chat.customcomponents.ChatComponentItemName;
 
 /**
@@ -30,17 +31,21 @@ public class MixinItemStack_GetChatComponent {
     private void gtnhlib$localizeItemNameOnClient(CallbackInfoReturnable<IChatComponent> cir) {
         ItemStack stack = (ItemStack) (Object) this;
 
-        // ChatComponentItemName already renders as "[name]" (with brackets) like vanilla func_151000_E().
-        IChatComponent ichatcomponent = new ChatComponentItemName(stack);
+        // Mirror vanilla func_151000_E(): root "[" + item name + "]" as siblings, style on root covers everything.
+        ChatComponentText root = new ChatComponentText("[");
+        root.appendSibling(new ChatComponentItemName(stack));
+        root.appendSibling(new ChatComponentText("]"));
 
         if (stack.getItem() != null) {
             NBTTagCompound nbttagcompound = new NBTTagCompound();
             stack.writeToNBT(nbttagcompound);
-            ichatcomponent.getChatStyle().setChatHoverEvent(
-                    new HoverEvent(HoverEvent.Action.SHOW_ITEM, new ChatComponentText(nbttagcompound.toString())));
-            ichatcomponent.getChatStyle().setColor(stack.getRarity().rarityColor);
+            root.getChatStyle().setChatHoverEvent(
+                    new HoverEvent(
+                            HoverEvent.Action.SHOW_ITEM,
+                            new ChatComponentText(ItemHoverNbt.format(nbttagcompound))));
+            root.getChatStyle().setColor(stack.getRarity().rarityColor);
         }
 
-        cir.setReturnValue(ichatcomponent);
+        cir.setReturnValue(root);
     }
 }

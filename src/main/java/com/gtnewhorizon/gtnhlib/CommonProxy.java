@@ -40,6 +40,7 @@ import com.gtnewhorizon.gtnhlib.test.block.BlockTest;
 import com.gtnewhorizon.gtnhlib.test.block.BlockTestAo;
 import com.gtnewhorizon.gtnhlib.test.block.BlockTestLectern;
 import com.gtnewhorizon.gtnhlib.test.block.BlockTestOutlineShape;
+import com.gtnewhorizon.gtnhlib.test.block.BlockTestProperties;
 import com.gtnewhorizon.gtnhlib.test.block.BlockTestTint;
 import com.gtnewhorizon.gtnhlib.test.block.BlockTestTintMul;
 import com.gtnewhorizon.gtnhlib.test.block.BlockWeightedRngTest;
@@ -47,10 +48,10 @@ import com.gtnewhorizon.gtnhlib.test.block.BlockXUVRotationTest;
 import com.gtnewhorizon.gtnhlib.test.block.BlockXYUVRotationTest;
 import com.gtnewhorizon.gtnhlib.test.block.BlockYUVRotationTest;
 import com.gtnewhorizon.gtnhlib.test.item.TestItem;
-import com.gtnewhorizon.gtnhlib.util.numberformatting.NumberFormatConfig;
 import com.gtnewhorizon.gtnhlib.util.numberformatting.NumberFormatUtil;
 import com.mojang.brigadier.tree.CommandNode;
 
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.event.FMLConstructionEvent;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
@@ -88,6 +89,10 @@ public class CommonProxy {
             BlockYUVRotationTest.register();
             BlockXUVRotationTest.register();
             BlockXYUVRotationTest.register();
+            // a saved property needs a block state storage, and GTNHLib stops the game without one
+            if (Loader.isModLoaded("palettized")) {
+                BlockTestProperties.register();
+            }
         }
 
         if (GTNHLibConfig.enableTestItems) {
@@ -103,10 +108,7 @@ public class CommonProxy {
         ChatComponentCustomRegistry.register(ChatComponentItemName::new);
         ChatComponentCustomRegistry.register(ChatComponentBlockName::new);
 
-        // Number formatting config registration. Primarily aimed at client side, but does exist on server side
-        // as well, just in-case calls are made to number formatting.
         try {
-            ConfigurationManager.registerConfig(NumberFormatConfig.class);
             // only register in dev
             if (!isObf()) ConfigurationManager.registerConfig(ExampleConfig.class);
         } catch (ConfigException e) {
