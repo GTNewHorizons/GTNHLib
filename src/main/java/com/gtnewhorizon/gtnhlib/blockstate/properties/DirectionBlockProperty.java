@@ -24,6 +24,8 @@ import com.gtnewhorizon.gtnhlib.blockstate.core.MetaBlockProperty;
 import com.gtnewhorizon.gtnhlib.blockstate.core.TransformableProperty;
 import com.gtnewhorizon.gtnhlib.geometry.DirectionTransform;
 
+/** @deprecated Use the block properties of {@link com.gtnewhorizon.gtnhlib.api.blockstate}. */
+@Deprecated
 public interface DirectionBlockProperty extends BlockProperty<ForgeDirection>, TransformableProperty<ForgeDirection> {
 
     @Override
