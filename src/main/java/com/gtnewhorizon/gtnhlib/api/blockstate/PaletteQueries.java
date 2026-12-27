@@ -24,7 +24,7 @@ import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
  *
  * The {@code mayContain} methods read only the palette. False is exact. True can be wrong, because a palette can have
  * states that no block has, and because the methods return true for a section without a palette. The {@code contains}
- * methods and {@link #getStateCounts} are exact, and can read each block.
+ * methods and {@link #getStateCounts} are exact, and can read each block. A {@code mayContain} query for air can too.
  *
  * <p>
  * Sections have palettes when Palettized is installed. A section with more than 256 states doesn't have a palette.
