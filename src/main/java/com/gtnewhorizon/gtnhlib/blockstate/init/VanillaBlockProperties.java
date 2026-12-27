@@ -325,9 +325,13 @@ class VanillaBlockProperties {
             default -> UP;
         }).setName("up"));
 
-        registerProperty(
-                BlockStairs.class,
-                IntegerBlockProperty.meta("half", 0b100, 2).map(Arrays.asList("bottom", "top")));
+        registerProperty(BlockStairs.class, new WorldStringProperty("half") {
+
+            @Override
+            public String getValue(IBlockAccess world, int x, int y, int z) {
+                return (world.getBlockMetadata(x, y, z) & 0b100) != 0 ? "top" : "bottom";
+            }
+        });
 
         registerProperty(BlockStairs.class, new WorldStringProperty("shape") {
 
