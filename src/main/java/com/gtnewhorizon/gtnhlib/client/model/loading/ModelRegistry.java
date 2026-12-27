@@ -20,7 +20,7 @@ import com.google.gson.GsonBuilder;
 import com.gtnewhorizon.gtnhlib.GTNHLibConfig;
 import com.gtnewhorizon.gtnhlib.api.BlockModelInfo;
 import com.gtnewhorizon.gtnhlib.api.IBlockModelProvider;
-import com.gtnewhorizon.gtnhlib.blockstate.core.BlockState;
+import com.gtnewhorizon.gtnhlib.api.blockstate.ContextualState;
 import com.gtnewhorizon.gtnhlib.client.model.BakedModelQuadContext;
 import com.gtnewhorizon.gtnhlib.client.model.ModelISBRH;
 import com.gtnewhorizon.gtnhlib.client.model.baked.BakedModel;
@@ -46,19 +46,19 @@ public class ModelRegistry {
     /// Obtain a model, diverting to a custom pipeline if it exists. See {@link IBlockModelProvider} if you wish to
     /// implement said custom pipeline.
     public static BakedModel getBakedModel(BakedModelQuadContext context) {
-        if (context.getBlockState().getBlock() instanceof IBlockModelProvider selector)
-            return selector.getModel(context);
-        return getBakedModel(context.getBlockState());
+        final ContextualState state = context.getContextualState();
+        if (state.getState().getBlock() instanceof IBlockModelProvider selector) return selector.getModel(context);
+        return getBakedModel(state);
     }
 
     /// Getter for {@link BakedModel}s, obtained purely from the default path. We don't want to publicly expose the
     /// cache, modders can't be trusted with it :P
-    public static BakedModel getBakedModel(BlockState state) {
-        return BLOCKSTATE_MODEL_CACHE.get(state.clone());
+    public static BakedModel getBakedModel(ContextualState state) {
+        return BLOCKSTATE_MODEL_CACHE.get(state);
     }
 
     /// Getter for {@link JSONModel}s - again, normal pipeline, but this grabs them pre-bake. See
-    /// {@link ModelRegistry#getBakedModel(BlockState)}
+    /// {@link ModelRegistry#getBakedModel(ContextualState)}
     public static JSONModel getJSONModel(ResourceLoc.ModelLoc loc) {
         return JSON_MODEL_CACHE.get(loc);
     }
@@ -73,9 +73,9 @@ public class ModelRegistry {
             .registerTypeAdapter(JSONModel.class, new ModelDeserializer()).create();
 
     /// The first cache. Ideally, every request hits this and gets a baked model.
-    private static final ThreadsafeCache<BlockState, BakedModel> BLOCKSTATE_MODEL_CACHE = new ThreadsafeCache<>(
+    private static final ThreadsafeCache<ContextualState, BakedModel> BLOCKSTATE_MODEL_CACHE = new ThreadsafeCache<>(
             modelCacheSize,
-            s -> bakeModel((BlockState) s),
+            s -> bakeModel((ContextualState) s),
             false);
 
     /// If the first cache misses, we hit this to get the state map, so we can figure out which model to bake.
@@ -94,12 +94,12 @@ public class ModelRegistry {
             s -> loadAndResolveJSONModel((ResourceLoc.ModelLoc) s),
             false);
 
-    private static BakedModel bakeModel(BlockState state) {
+    private static BakedModel bakeModel(ContextualState state) {
         if (GTNHLibConfig.enableModelDebugLogs) {
             MODEL_LOGGER.info("Fetching new model for state: {}", state);
         }
 
-        final Block block = state.getBlock();
+        final Block block = state.getState().getBlock();
         final StateModelMap smm = getStateModelMap(block);
 
         // Caching this would be a little pointless, since an UnbakedModel here would map directly to the BakedModel

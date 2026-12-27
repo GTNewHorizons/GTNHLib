@@ -39,7 +39,9 @@ import org.spongepowered.asm.mixin.Unique;
 
 import com.github.bsideup.jabel.Desugar;
 import com.gtnewhorizon.gtnhlib.api.BlockModelInfo;
-import com.gtnewhorizon.gtnhlib.blockstate.registry.BlockPropertyRegistry;
+import com.gtnewhorizon.gtnhlib.api.blockstate.BlockState;
+import com.gtnewhorizon.gtnhlib.api.blockstate.BlockStates;
+import com.gtnewhorizon.gtnhlib.api.blockstate.IBlockStateAccess;
 import com.gtnewhorizon.gtnhlib.client.model.baked.BakedModel;
 import com.gtnewhorizon.gtnhlib.client.model.color.BlockColor;
 import com.gtnewhorizon.gtnhlib.client.model.loading.ModelDeserializer.Position;
@@ -519,7 +521,7 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
         worldContext.y = y;
         worldContext.z = z;
         worldContext.random = RAND;
-        worldContext.blockState = BlockPropertyRegistry.getBlockState(world, x, y, z);
+        worldContext.contextualState = BlockStates.getContextualState(world, x, y, z);
         final var model = ModelRegistry.getBakedModel(worldContext);
         final var ret = model.getParticle(worldContext);
 
@@ -586,7 +588,16 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
     /// this means we have to actually respect the block passed into [ModelISBRH#renderWorldBlock]. In order to read a
     /// blockstate with that, we wrap the original IBA with one that just returns a slightly different block.
     @Desugar
-    private record WorldWrapper(IBlockAccess wrapped, Block replace, int x, int y, int z) implements IBlockAccess {
+    private record WorldWrapper(IBlockAccess wrapped, Block replace, int x, int y, int z)
+            implements IBlockAccess, IBlockStateAccess {
+
+        @Override
+        public BlockState gtnhlib$getState(int x, int y, int z) {
+            if (x == this.x && y == this.y && z == this.z) {
+                return BlockStates.getState(replace, wrapped.getBlockMetadata(x, y, z));
+            }
+            return BlockStates.getState(wrapped, x, y, z);
+        }
 
         @Override
         public Block getBlock(int x, int y, int z) {

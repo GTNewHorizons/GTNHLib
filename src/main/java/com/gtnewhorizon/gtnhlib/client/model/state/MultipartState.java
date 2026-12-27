@@ -2,13 +2,11 @@ package com.gtnewhorizon.gtnhlib.client.model.state;
 
 import static com.gtnewhorizon.gtnhlib.core.GTNHLibCore.MODEL_LOGGER;
 
-import java.util.Map;
-
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 import com.gtnewhorizon.gtnhlib.GTNHLibConfig;
-import com.gtnewhorizon.gtnhlib.blockstate.core.BlockState;
+import com.gtnewhorizon.gtnhlib.api.blockstate.ContextualState;
 import com.gtnewhorizon.gtnhlib.client.model.BakeData;
 import com.gtnewhorizon.gtnhlib.client.model.JSONVariant;
 import com.gtnewhorizon.gtnhlib.client.model.Weighted;
@@ -31,7 +29,7 @@ public class MultipartState implements StateModelMap, UnbakedModel {
     }
 
     @Override
-    public @NotNull UnbakedModel selectModel(BlockState state) {
+    public @NotNull UnbakedModel selectModel(ContextualState state) {
         return this;
     }
 
@@ -69,9 +67,9 @@ public class MultipartState implements StateModelMap, UnbakedModel {
 
         public interface Condition {
 
-            Condition TRUE = (Map<String, String> state) -> true;
+            Condition TRUE = (ContextualState state) -> true;
 
-            boolean matches(Map<String, String> state);
+            boolean matches(ContextualState state);
         }
 
         static final class MultiCon implements Condition {
@@ -85,7 +83,7 @@ public class MultipartState implements StateModelMap, UnbakedModel {
             }
 
             @Override
-            public boolean matches(Map<String, String> state) {
+            public boolean matches(ContextualState state) {
                 if (requireAll) {
                     for (var m : matches) {
                         if (!m.matches(state)) return false;
@@ -119,8 +117,8 @@ public class MultipartState implements StateModelMap, UnbakedModel {
             }
 
             @Override
-            public boolean matches(Map<String, String> state) {
-                final var val = state.get(key);
+            public boolean matches(ContextualState state) {
+                final var val = PropertyValues.findValueName(state, key);
                 for (var v : values) {
                     if (v.equals(val)) return true;
                 }
