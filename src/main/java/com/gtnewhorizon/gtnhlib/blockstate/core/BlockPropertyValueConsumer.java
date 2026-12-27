@@ -2,7 +2,9 @@ package com.gtnewhorizon.gtnhlib.blockstate.core;
 
 import org.jetbrains.annotations.Nullable;
 
+/** @deprecated Use the block properties of {@link com.gtnewhorizon.gtnhlib.api.blockstate}. */
 @FunctionalInterface
+@Deprecated
 public interface BlockPropertyValueConsumer {
 
     /// Called for each block property value in a block state.

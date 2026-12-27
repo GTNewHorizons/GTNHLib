@@ -4,6 +4,8 @@ package com.gtnewhorizon.gtnhlib.blockstate.core;
 /// This exception is frequently instantiated and passed as the final argument to
 /// {@code GTNHLib.LOG.warn(..., new IllegalBlockStateException())} so that SLF4J captures a stack trace at
 /// the call site without actually throwing. The exception is never thrown in normal code paths.
+/// @deprecated Use the block properties of [com.gtnewhorizon.gtnhlib.api.blockstate].
+@Deprecated
 public class IllegalBlockStateException extends RuntimeException {
 
     public IllegalBlockStateException() {}

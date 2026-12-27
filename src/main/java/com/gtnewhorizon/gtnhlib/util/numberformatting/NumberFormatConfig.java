@@ -26,6 +26,11 @@ public final class NumberFormatConfig {
     @Config.DefaultBoolean(false)
     public static boolean debugFluidUnit = false;
 
+    @Config.Comment({ "Adds the fluid unit (mB or L) to the fluid amount drawn over a slot, e.g. 144mB instead of 144.",
+            "Off by default since the unit often doesn't fit in a slot (9999mB, 12.3KmB)." })
+    @Config.DefaultBoolean(false)
+    public static boolean showFluidUnitInSlots = false;
+
     @Config.Comment({ "Controls how very large numbers are rendered when scientific notation is used.",
             "  SCIENTIFIC   – Standard scientific notation (e.g. 1.23e12)",
             "  ENGINEERING  – Engineering notation with exponent in multiples of 3 (e.g. 123e9)",

@@ -42,6 +42,8 @@ import cpw.mods.fml.common.registry.GameRegistry;
 /// any of the methods is considered illegal usage and should be avoided. Much of the state within a [BlockState] cannot
 /// be easily validated, so there are plenty of log messages to capture runtime errors, but do not rely on them for
 /// safety/stability.
+/// @deprecated Use the block properties of [com.gtnewhorizon.gtnhlib.api.blockstate].
+@Deprecated
 public interface BlockState extends AutoCloseable, Cloneable {
 
     /// Creates an exact copy of this state, within the same pool (if pooled).
