@@ -112,7 +112,7 @@ public final class PaletteQueries {
                 return true;
             }
         }
-        return false;
+        return matcher.test(BlockStates.AIR) && hasDamagedIndex(states);
     }
 
     private static boolean contains(ExtendedBlockStorage section, @Nullable PalettizedArray<BlockState> states,
@@ -123,10 +123,20 @@ public final class PaletteQueries {
                     return true;
                 }
             }
-            return false;
+            return matcher.test(BlockStates.AIR) && hasDamagedIndex(states);
         }
         for (int i = 0; i < SECTION_SIZE; i++) {
             if (matcher.test(readState(section, states, i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasDamagedIndex(PalettizedArray<BlockState> states) {
+        int[] indexCounts = states.countEntriesPerIndex();
+        for (int i = states.getPaletteSize(); i < indexCounts.length; i++) {
+            if (indexCounts[i] > 0) {
                 return true;
             }
         }
