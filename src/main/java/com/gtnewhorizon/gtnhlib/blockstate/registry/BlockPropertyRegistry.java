@@ -20,6 +20,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.IBlockAccess;
 
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 import com.gtnewhorizon.gtnhlib.blockstate.core.BlockProperty;
@@ -223,6 +224,20 @@ public class BlockPropertyRegistry {
     /// a static block/item/interface registration.
     public static void registerProperty(BlockPropertyFactory<?> factory) {
         CUSTOM_PROPERTIES.add(factory);
+    }
+
+    /// Returns the properties from [#registerProperty(Block, BlockProperty)] by name.
+    /// Properties of a class or of one metadata value aren't included.
+    @ApiStatus.Internal
+    public static Map<String, BlockProperty<?>> getBlockProperties(Block block) {
+        return BLOCK_PROPERTIES.getOrDefault(block, Collections.emptyMap());
+    }
+
+    /// Returns the properties from [#registerProperty(Item, BlockProperty)] by name.
+    /// Properties of a class or of one metadata value aren't included.
+    @ApiStatus.Internal
+    public static Map<String, BlockProperty<?>> getItemProperties(Item item) {
+        return ITEM_PROPERTIES.getOrDefault(item, Collections.emptyMap());
     }
 
     @NotNull

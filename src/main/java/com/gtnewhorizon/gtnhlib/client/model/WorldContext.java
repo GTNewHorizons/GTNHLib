@@ -7,9 +7,8 @@ import net.minecraft.world.IBlockAccess;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.gtnewhorizon.gtnhlib.blockstate.core.BlockState;
-import com.gtnewhorizon.gtnhlib.blockstate.core.BlockStatePool;
-import com.gtnewhorizon.gtnhlib.blockstate.registry.BlockPropertyRegistry;
+import com.gtnewhorizon.gtnhlib.api.blockstate.BlockStates;
+import com.gtnewhorizon.gtnhlib.api.blockstate.ContextualState;
 import com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.ModelQuadViewMutable;
 import com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.properties.ModelQuadFacing;
 
@@ -17,17 +16,14 @@ public class WorldContext implements BakedModelQuadContext.World {
 
     public IBlockAccess world;
     public int x, y, z;
-    public BlockState blockState;
+    public ContextualState contextualState;
     public ModelQuadFacing quadFacing;
     public Random random;
     public Supplier<ModelQuadViewMutable> quadPool;
 
-    private final BlockStatePool pool = new BlockStatePool(4);
-
     public void reset() {
         this.world = null;
-        if (blockState != null) blockState.close();
-        this.blockState = null;
+        this.contextualState = null;
         this.quadFacing = null;
         this.random = null;
         this.quadPool = null;
@@ -38,7 +34,7 @@ public class WorldContext implements BakedModelQuadContext.World {
         this.x = x;
         this.y = y;
         this.z = z;
-        this.blockState = BlockPropertyRegistry.getBlockState(pool, world, x, y, z);
+        this.contextualState = BlockStates.getContextualState(world, x, y, z);
         this.random = random;
         seedRNG(x, y, z);
     }
@@ -71,8 +67,8 @@ public class WorldContext implements BakedModelQuadContext.World {
     }
 
     @Override
-    public BlockState getBlockState() {
-        return blockState;
+    public ContextualState getContextualState() {
+        return contextualState;
     }
 
     @Override

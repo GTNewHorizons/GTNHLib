@@ -9,12 +9,17 @@ import net.minecraft.block.Block;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.IBlockAccess;
 
+import org.jetbrains.annotations.ApiStatus;
+
+import com.gtnewhorizon.gtnhlib.api.model.BlockModels;
+
 /**
  * Utility class for managing block and item color handlers.
  * <p>
  * This allows modders to register {@link IBlockColor} handlers for blocks and retrieve color values for rendering, both
  * in-world and in inventory.
  */
+@ApiStatus.Internal
 public class BlockColor {
 
     private static final Map<Block, IBlockColor> HANDLERS = new HashMap<>();
@@ -24,7 +29,9 @@ public class BlockColor {
      *
      * @param handler The IBlockColor handler.
      * @param blocks  The blocks to register the handler for.
+     * @deprecated Use {@link BlockModels#registerBlockColors}.
      */
+    @Deprecated
     public static void registerBlockColors(IBlockColor handler, Block... blocks) {
         for (Block b : blocks) {
             HANDLERS.put(b, handler);
