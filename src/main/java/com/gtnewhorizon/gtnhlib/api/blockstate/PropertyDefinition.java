@@ -190,6 +190,10 @@ public final class PropertyDefinition {
             itemReaders.add(reader);
         }
 
+        boolean hasProperty(String name) {
+            return names.contains(name);
+        }
+
         private void addMeta(MetaProperty<?> property) {
             int mask = property.getMask();
             if ((mask & usedBits) != 0) {
