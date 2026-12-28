@@ -19,6 +19,7 @@ import com.gtnewhorizon.gtnhlib.client.tooltip.LoreHandler;
 import com.gtnewhorizon.gtnhlib.color.ColorResource;
 import com.gtnewhorizon.gtnhlib.commands.CommandResourcePack;
 import com.gtnewhorizon.gtnhlib.commands.ItemInHandCommand;
+import com.gtnewhorizon.gtnhlib.compat.DashboardHud;
 import com.gtnewhorizon.gtnhlib.compat.FalseTweaks;
 import com.gtnewhorizon.gtnhlib.compat.Mods;
 import com.gtnewhorizon.gtnhlib.compat.NotEnoughItemsVersionChecker;
@@ -26,6 +27,7 @@ import com.gtnewhorizon.gtnhlib.config.ConfigurationManager;
 import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 import com.gtnewhorizon.gtnhlib.eventhandlers.ConfigEventHandler;
 import com.gtnewhorizon.gtnhlib.itemrendering.TexturedItemRenderer;
+import com.gtnewhorizon.gtnhlib.test.block.BlockTestOutlineShape;
 import com.gtnewhorizon.gtnhlib.test.item.TestItem;
 import com.gtnewhorizon.gtnhlib.util.AboveHotbarHUD;
 import com.gtnewhorizon.gtnhlib.util.ResourceUtil;
@@ -71,6 +73,10 @@ public class ClientProxy extends CommonProxy {
         if (GTNHLibConfig.enableTestItems) {
             TexturedItemRenderer.register(TestItem.INSTANCE);
         }
+
+        if (GTNHLibConfig.enableTestBlocks) {
+            BlockTestOutlineShape.registerRenderer();
+        }
     }
 
     @Override
@@ -81,6 +87,9 @@ public class ClientProxy extends CommonProxy {
         FMLCommonHandler.instance().bus().register(new ResourcePackUpdateEventHandler());
         UniversiumShader.init();
         ConfigurationManager.applyConfigEntries();
+        if (Mods.DASHBOARD) {
+            DashboardHud.register();
+        }
     }
 
     @Override

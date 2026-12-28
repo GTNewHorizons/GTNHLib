@@ -7,6 +7,7 @@ import com.gtnewhorizon.gtnhlib.chat.AbstractChatComponentCustom;
 
 import cpw.mods.fml.common.network.ByteBufUtils;
 
+/** Chat component that resolves an {@link ItemStack} display name client-side; callers add brackets themselves. */
 public class ChatComponentItemName extends AbstractChatComponentBuffer<ChatComponentItemName> {
 
     public ItemStack stack = null;
@@ -29,8 +30,7 @@ public class ChatComponentItemName extends AbstractChatComponentBuffer<ChatCompo
 
     @Override
     public String getUnformattedTextForChat() {
-        // Wrap in brackets like vanilla func_151000_E(), but resolved client-side in the correct locale.
-        return stack == null ? "" : "[" + stack.getDisplayName() + "]";
+        return stack == null ? "" : stack.getDisplayName();
     }
 
     @Override

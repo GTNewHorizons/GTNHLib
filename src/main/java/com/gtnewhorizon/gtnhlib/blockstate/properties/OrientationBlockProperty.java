@@ -17,6 +17,8 @@ import com.gtnewhorizon.gtnhlib.blockstate.core.TransformableProperty;
 import com.gtnewhorizon.gtnhlib.geometry.DirectionTransform;
 import com.gtnewhorizon.gtnhlib.geometry.Orientation;
 
+/** @deprecated Use the block properties of {@link com.gtnewhorizon.gtnhlib.api.blockstate}. */
+@Deprecated
 public interface OrientationBlockProperty extends BlockProperty<Orientation>, TransformableProperty<Orientation> {
 
     @Override
