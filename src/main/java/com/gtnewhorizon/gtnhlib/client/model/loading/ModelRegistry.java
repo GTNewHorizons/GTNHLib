@@ -13,6 +13,7 @@ import net.minecraft.item.Item;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.client.event.TextureStitchEvent;
 
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 import com.google.gson.Gson;
@@ -41,6 +42,7 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 /// Handles model loading and caching. All caches are size-based - this means that if a model has enough parents, it may
 /// exhaust the caches and unload itself before being fully baked. There *probably* won't be any consequences for this
 /// beyond excessively complex models being loaded multiple times... add a counter if I'm wrong.
+@ApiStatus.Internal
 public class ModelRegistry {
 
     /// Obtain a model, diverting to a custom pipeline if it exists. See {@link IBlockModelProvider} if you wish to
@@ -65,6 +67,9 @@ public class ModelRegistry {
 
     /// Registers the given mod ID for automatic texture loading. The resource pack attached to this mod will be scanned
     /// for model files, and textures from those files will be automatically loaded.
+    ///
+    /// @deprecated Use [BlockModels#registerModid].
+    @Deprecated
     public static void registerModid(String modid) {
         ReloadListener.PERMITTED_MODIDS.add(modid);
     }

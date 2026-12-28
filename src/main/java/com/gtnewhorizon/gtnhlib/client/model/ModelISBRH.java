@@ -31,6 +31,7 @@ import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -59,14 +60,20 @@ import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 
+@ApiStatus.Internal
 @ThreadSafeISBRH(perThread = true)
 public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
 
+    /// @deprecated Use [BlockModels#renderBlockModel] or [BlockModels#getParticleIcon].
+    @Deprecated
     public static final ThreadLocal<ModelISBRH> INSTANCE = ThreadLocal.withInitial(ModelISBRH::new);
 
     /// Any blocks using a JSON model may return this for [Block#getRenderType()]. However, models are primarily
     /// identified via the presence of a blockstate -> model map for the block. If you don't have such a file, you can
     /// implement {@link BlockModelInfo} instead, and simply always return true.
+    ///
+    /// @deprecated Use [BlockModels#getModelRenderType].
+    @Deprecated
     public static final int JSON_ISBRH_ID = RenderingRegistry.getNextAvailableRenderId();
 
     private final Random RAND = new StdLCG();
