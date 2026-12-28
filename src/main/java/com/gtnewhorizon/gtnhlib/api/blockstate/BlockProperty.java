@@ -88,10 +88,14 @@ public abstract class BlockProperty<T> {
     }
 
     private static void checkName(String name) {
-        if (!NAME.matcher(name).matches()) {
+        if (!isValidName(name)) {
             throw new IllegalArgumentException(
                     "Block property name '" + name + "' (expected lowercase letters, digits and underscores)");
         }
+    }
+
+    static boolean isValidName(String name) {
+        return NAME.matcher(name).matches();
     }
 
     /** @throws IllegalArgumentException if the range is empty or has more than {@link #MAX_VALUES} values */

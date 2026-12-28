@@ -7,6 +7,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.IBlockAccess;
 
+import com.gtnewhorizon.gtnhlib.GTNHLib;
 import com.gtnewhorizon.gtnhlib.blockstate.core.BlockProperty;
 import com.gtnewhorizon.gtnhlib.blockstate.registry.BlockPropertyRegistry;
 
@@ -30,6 +31,10 @@ final class OldPropertyRedirect {
         for (BlockProperty<?> oldProperty : BlockPropertyRegistry.getBlockProperties(block).values()) {
             String name = oldProperty.getName();
             if (builder.hasProperty(name)) {
+                continue;
+            }
+            if (!ContextualProperty.isValidName(name)) {
+                GTNHLib.LOG.warn("blockstate.redirect.skipped block={} property={}", blockName, name);
                 continue;
             }
             ContextualProperty<String> property = ContextualProperty.ofUnlisted(
