@@ -165,7 +165,6 @@ public abstract class MixinGuiConfigSidebar extends GuiScreen implements ConfigS
             return;
         }
 
-        this.gtnhlib$sidebar.saveScreensWithConfigID();
         original.call(button);
     }
 

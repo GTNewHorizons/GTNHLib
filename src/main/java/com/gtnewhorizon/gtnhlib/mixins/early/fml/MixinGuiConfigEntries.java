@@ -13,6 +13,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.gtnewhorizon.gtnhlib.config.ConfigSidebar;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import cpw.mods.fml.client.config.GuiConfigEntries;
 import cpw.mods.fml.client.config.GuiConfigEntries.IConfigEntry;
@@ -77,6 +79,19 @@ public abstract class MixinGuiConfigEntries extends GuiListExtended implements C
             remap = false)
     private List<IConfigEntry<?>> gtnhlib$useShownEntries(List<IConfigEntry<?>> entries) {
         return this.gtnhlib$shown != null ? this.gtnhlib$shown : entries;
+    }
+
+    @WrapOperation(
+            method = "saveConfigElements",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lcpw/mods/fml/client/config/GuiConfigEntries$IConfigEntry;saveConfigElement()Z"),
+            remap = false)
+    private boolean gtnhlib$postCategoryEvents(IConfigEntry<?> entry, Operation<Boolean> original) {
+        boolean changed = entry.isChanged();
+        boolean mcRestart = original.call(entry);
+        if (changed) ConfigSidebar.postConfigChanged(entry, mcRestart);
+        return mcRestart;
     }
 
     /** The category buttons are placed around half of this width, which has to be the center of the panel. */

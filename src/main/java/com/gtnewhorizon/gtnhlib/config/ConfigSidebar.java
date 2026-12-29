@@ -186,23 +186,21 @@ public final class ConfigSidebar {
     }
 
     /**
-     * Saves the category screens that have their own config ID. Forge does that when such a screen is closed by its
-     * Done button, the event of the root does not carry the ID.
+     * Posts the events of a saved category that has its own config ID. Forge does that when such a screen is closed by
+     * its Done button, the event of the root does not carry the ID.
      */
-    public void saveScreensWithConfigID() {
-        for (int i = this.pages.size() - 1; i >= 0; i--) {
-            GuiConfig screen = this.pages.get(i).screen;
-            if (screen == this.root || screen.configID == null || !screen.entryList.hasChangedEntry(true)) continue;
+    public static void postConfigChanged(IConfigEntry<?> entry, boolean mcRestart) {
+        GuiConfig screen = getCategoryScreen(entry);
+        if (screen == null || screen.configID == null || !Loader.isModLoaded(screen.modID)) return;
 
-            boolean mcRestart = screen.entryList.saveConfigElements();
-            if (!Loader.isModLoaded(screen.modID)) continue;
+        ConfigSidebar sidebar = ((SidebarScreen) screen).gtnhlib$getSidebar();
+        if (sidebar == null || !sidebar.contains(screen)) return;
 
-            Event event = new OnConfigChangedEvent(screen.modID, screen.configID, screen.isWorldRunning, mcRestart);
-            FMLCommonHandler.instance().bus().post(event);
-            if (event.getResult() != Event.Result.DENY) {
-                FMLCommonHandler.instance().bus().post(
-                        new PostConfigChangedEvent(screen.modID, screen.configID, screen.isWorldRunning, mcRestart));
-            }
+        Event event = new OnConfigChangedEvent(screen.modID, screen.configID, screen.isWorldRunning, mcRestart);
+        FMLCommonHandler.instance().bus().post(event);
+        if (event.getResult() != Event.Result.DENY) {
+            FMLCommonHandler.instance().bus()
+                    .post(new PostConfigChangedEvent(screen.modID, screen.configID, screen.isWorldRunning, mcRestart));
         }
     }
 
