@@ -37,15 +37,6 @@ public class BlockPropertyInit {
         });
 
         VanillaBlockProperties.initVanilla();
-        HorizontalConnectionProperty.register();
-        FlowerPotProperties.register();
-        DoublePlantProperty.register();
-        DoorHingeProperty.register();
-        StairsProperty.register();
-        FenceGateProperty.register();
-        FireProperty.register();
-        RedstoneWireProperty.register();
-        StemProperty.register();
     }
 
     private static class MetaProperty implements IntegerBlockProperty, MetaBlockProperty<Integer> {
@@ -63,10 +54,6 @@ public class BlockPropertyInit {
             };
         }
 
-        /**
-         * The whole meta is only the baseline a state is placed with, see {@code BlockStateImpl#getPlacedMeta}. Writing
-         * it here would overwrite the other meta properties, which are applied before it.
-         */
         @Override
         public int getMeta(Integer value, int existing) {
             return existing;
