@@ -225,8 +225,9 @@ public final class BlockStates {
     /**
      * Adds properties to a block of another mod. Call this in a mod's preInit, before code reads a {@code BlockState}
      * of the block. Several mods can add properties to one block. The properties of
-     * {@link IBlockWithProperties#defineProperties} come first, then the properties of each mod, by mod ID. To add
-     * properties to each block of a class, call {@link #defineProperties(Class, Consumer)}.
+     * {@link IBlockWithProperties#defineProperties} come first, then the properties of each mod, by mod ID, and then
+     * {@link VanillaProperties}. To add properties to each block of a class, call
+     * {@link #defineProperties(Class, Consumer)}.
      *
      * @throws IllegalStateException if code has read the block's definition already, or the call isn't in a mod's
      *                               preInit
@@ -520,8 +521,11 @@ public final class BlockStates {
         for (Class<?> blockClass = block.getClass(); blockClass != null; blockClass = blockClass.getSuperclass()) {
             definers.addAll(CLASS_DEFINITIONS.getOrDefault(blockClass, Collections.emptyList()));
         }
-        // packets need the same order of saved properties on the client and the server
-        definers.sort(Comparator.comparing(ExternalDefiner::modId));
+        // packets need the same order of saved properties on the client and the server. `VanillaProperties` skips the
+        // properties that clash with a mod's, so GTNHLib is last
+        definers.sort(
+                Comparator.comparing((ExternalDefiner external) -> external.modId().equals(GTNHLib.MODID))
+                        .thenComparing(ExternalDefiner::modId));
         for (ExternalDefiner external : definers) {
             external.definer().accept(builder);
         }

@@ -2,7 +2,9 @@ package com.gtnewhorizon.gtnhlib.api.blockstate;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -11,7 +13,9 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-/** Checks how properties convert values to metadata bits, saved indexes, and names, and which values they reject. */
+/**
+ * Checks how properties convert values to metadata bits, saved indexes, names, and text, and which values they reject.
+ */
 class PropertyDefinitionTest {
 
     @Test
@@ -111,6 +115,11 @@ class PropertyDefinitionTest {
         assertThrows(IllegalArgumentException.class, () -> define(running, overlapping));
         SavedProperty<Boolean> sameName = SavedProperty.ofBoolean("running", false);
         assertThrows(IllegalArgumentException.class, () -> define(running, sameName));
+        PropertyDefinition.Builder builder = new PropertyDefinition.Builder("test:block");
+        builder.add(running);
+        assertTrue(builder.isConflicting(overlapping));
+        assertTrue(builder.isConflicting(sameName));
+        assertFalse(builder.isConflicting(MetaProperty.ofInteger("level", 0, 1, 0b1000)));
         final int HALF_BITS_VALUES = 1 << 8;
         SavedProperty<Integer> low = SavedProperty.ofInteger("low", 1, HALF_BITS_VALUES, 1);
         SavedProperty<Integer> high = SavedProperty.ofInteger("high", 1, HALF_BITS_VALUES, 1);
@@ -136,6 +145,39 @@ class PropertyDefinitionTest {
                 .ofUnlisted("plant", name -> name, "none", (access, x, y, z, state) -> x == 0 ? null : "fern" + x);
         assertEquals("fern1", plant.read(null, 1, 0, 0, null));
         assertThrows(IllegalStateException.class, () -> plant.read(null, 0, 0, 0, null));
+    }
+
+    @Test
+    void textOfValuesParsesToTheSameValues() {
+        final int MAX_LENGTH = 12;
+        SavedProperty<Facing> facing = SavedProperty.ofEnum("facing", Facing.NORTH);
+        ContextualProperty<String> text = ContextualProperty
+                .ofUnlisted("text", name -> name, name -> name, "", (access, x, y, z, state) -> "");
+        ContextualProperty<Integer> item = ContextualProperty
+                .ofUnlisted("item", String::valueOf, Integer::valueOf, 0, (access, x, y, z, state) -> x);
+        ContextualProperty<Integer> unparsed = ContextualProperty
+                .ofUnlisted("item", String::valueOf, 0, (access, x, y, z, state) -> x);
+        String characters = "a=,\\[]+@\n";
+        String[] boundaries = { "", ",", "\\", "a\\", ",item=5", "\\,item=5" };
+        Random random = new Random(1);
+        for (int trial = 0; trial < 1000; trial++) {
+            StringBuilder randomText = new StringBuilder();
+            for (int i = random.nextInt(MAX_LENGTH); i > 0; i--) {
+                randomText.append(characters.charAt(random.nextInt(characters.length())));
+            }
+            Object[] values = { Facing.values()[trial % Facing.values().length],
+                    trial < boundaries.length ? boundaries[trial] : randomText.toString(), random.nextInt() };
+            String entries = String.join(
+                    ",",
+                    StateText.formatEntry(facing, (Facing) values[0]),
+                    StateText.formatEntry(text, (String) values[1]),
+                    StateText.formatEntry(item, (Integer) values[2]));
+            assertArrayEquals(values, StateText.parseValues(Arrays.asList(facing, text, item), entries));
+        }
+        assertThrows(IllegalArgumentException.class, () -> StateText.parseValues(Arrays.asList(facing), "facing=up"));
+        assertThrows(IllegalArgumentException.class, () -> StateText.parseValues(Arrays.asList(facing), "item=5"));
+        assertThrows(IllegalArgumentException.class, () -> StateText.parseValues(Arrays.asList(item), "item=five"));
+        assertThrows(IllegalArgumentException.class, () -> StateText.parseValues(Arrays.asList(unparsed), "item=5"));
     }
 
     @Test
