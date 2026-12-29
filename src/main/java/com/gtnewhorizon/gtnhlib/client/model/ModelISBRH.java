@@ -21,6 +21,7 @@ import net.minecraft.client.particle.EntityDiggingFX;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
@@ -31,6 +32,7 @@ import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -39,7 +41,9 @@ import org.spongepowered.asm.mixin.Unique;
 
 import com.github.bsideup.jabel.Desugar;
 import com.gtnewhorizon.gtnhlib.api.BlockModelInfo;
-import com.gtnewhorizon.gtnhlib.blockstate.registry.BlockPropertyRegistry;
+import com.gtnewhorizon.gtnhlib.api.blockstate.BlockState;
+import com.gtnewhorizon.gtnhlib.api.blockstate.BlockStates;
+import com.gtnewhorizon.gtnhlib.api.blockstate.IBlockStateAccess;
 import com.gtnewhorizon.gtnhlib.client.model.baked.BakedModel;
 import com.gtnewhorizon.gtnhlib.client.model.color.BlockColor;
 import com.gtnewhorizon.gtnhlib.client.model.loading.ModelDeserializer.Position;
@@ -57,14 +61,20 @@ import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 
+@ApiStatus.Internal
 @ThreadSafeISBRH(perThread = true)
 public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
 
+    /// @deprecated Use [BlockModels#renderBlockModel] or [BlockModels#getParticleIcon].
+    @Deprecated
     public static final ThreadLocal<ModelISBRH> INSTANCE = ThreadLocal.withInitial(ModelISBRH::new);
 
     /// Any blocks using a JSON model may return this for [Block#getRenderType()]. However, models are primarily
     /// identified via the presence of a blockstate -> model map for the block. If you don't have such a file, you can
     /// implement {@link BlockModelInfo} instead, and simply always return true.
+    ///
+    /// @deprecated Use [BlockModels#getModelRenderType].
+    @Deprecated
     public static final int JSON_ISBRH_ID = RenderingRegistry.getNextAvailableRenderId();
 
     private final Random RAND = new StdLCG();
@@ -325,14 +335,23 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
 
     @Override
     public void renderItem(ItemRenderType type, ItemStack stack, Object... data) {
+        BakedModel model = ModelRegistry.getItemModel(stack.getItem());
+        if (model == null) {
+            itemContext.set(stack, RAND);
+            model = ModelRegistry.getBakedModel(itemContext);
+            itemContext.reset();
+        }
+        renderItemModel(type, stack, model);
+    }
+
+    public void renderItemModel(ItemRenderType type, ItemStack stack, BakedModel model) {
         Block block = Block.getBlockFromItem(stack.getItem());
-        if (block == null) return;
         int meta = stack.getItemDamage();
 
         final Tessellator tesselator = TessellatorManager.get();
         itemContext.set(stack, RAND);
 
-        final BakedModel model = ModelRegistry.getBakedModel(itemContext);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
 
         GL11.glPushMatrix();
         GL11.glEnable(GL11.GL_BLEND);
@@ -519,7 +538,7 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
         worldContext.y = y;
         worldContext.z = z;
         worldContext.random = RAND;
-        worldContext.blockState = BlockPropertyRegistry.getBlockState(world, x, y, z);
+        worldContext.contextualState = BlockStates.getContextualState(world, x, y, z);
         final var model = ModelRegistry.getBakedModel(worldContext);
         final var ret = model.getParticle(worldContext);
 
@@ -586,7 +605,16 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
     /// this means we have to actually respect the block passed into [ModelISBRH#renderWorldBlock]. In order to read a
     /// blockstate with that, we wrap the original IBA with one that just returns a slightly different block.
     @Desugar
-    private record WorldWrapper(IBlockAccess wrapped, Block replace, int x, int y, int z) implements IBlockAccess {
+    private record WorldWrapper(IBlockAccess wrapped, Block replace, int x, int y, int z)
+            implements IBlockAccess, IBlockStateAccess {
+
+        @Override
+        public BlockState gtnhlib$getState(int x, int y, int z) {
+            if (x == this.x && y == this.y && z == this.z) {
+                return BlockStates.getState(replace, wrapped.getBlockMetadata(x, y, z));
+            }
+            return BlockStates.getState(wrapped, x, y, z);
+        }
 
         @Override
         public Block getBlock(int x, int y, int z) {

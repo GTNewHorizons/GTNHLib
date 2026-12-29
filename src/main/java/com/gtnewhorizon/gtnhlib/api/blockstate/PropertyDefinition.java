@@ -231,6 +231,10 @@ public final class PropertyDefinition {
             placers.add(placer);
         }
 
+        boolean hasProperty(String name) {
+            return names.contains(name);
+        }
+
         private void addMeta(MetaProperty<?> property) {
             int mask = property.getMask();
             if ((mask & usedBits) != 0) {
