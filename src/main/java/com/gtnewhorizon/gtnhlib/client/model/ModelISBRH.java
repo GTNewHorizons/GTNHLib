@@ -337,7 +337,6 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
     public void renderItem(ItemRenderType type, ItemStack stack, Object... data) {
         BakedModel model = ModelRegistry.getItemModel(stack.getItem());
         if (model == null) {
-            if (Block.getBlockFromItem(stack.getItem()) == null) return;
             itemContext.set(stack, RAND);
             model = ModelRegistry.getBakedModel(itemContext);
             itemContext.reset();
@@ -360,7 +359,7 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
         GL11.glDisable(GL11.GL_LIGHTING);
         tesselator.startDrawingQuads();
 
-        int color = block == null ? -1 : model.getColor(null, 0, 0, 0, block, meta, RAND);
+        int color = model.getColor(null, 0, 0, 0, block, meta, RAND);
 
         for (ModelQuadFacing dir : VALUES) {
             // I don't *like* reseeding the RNG before each quad get, but it seems like the only way to ensure a
@@ -376,8 +375,7 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
 
                 // If true use tintIndex color
                 if (quad.getColorIndex() != -1) {
-                    quadColor = block == null ? stack.getItem().getColorFromItemStack(stack, quad.getColorIndex())
-                            : BlockColor.getColor(block, stack, quad.getColorIndex());
+                    quadColor = BlockColor.getColor(block, stack, quad.getColorIndex());
                 }
 
                 final float r = (quadColor >> 16 & 255) / 255f;

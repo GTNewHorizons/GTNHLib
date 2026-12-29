@@ -29,6 +29,7 @@ public final class BlockModels {
     }
 
     /// Gives `item` the model with the ID `model`, such as `mymod:item/wand` for `assets/mymod/models/item/wand.json`.
+    /// Also call [#registerModid] before postInit. Otherwise, the model's textures aren't loaded.
     public static void registerItemModel(Item item, String model) {
         ModelRegistry.registerItemModel(item, ModelLoc.fromStr(model));
     }
