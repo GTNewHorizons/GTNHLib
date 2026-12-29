@@ -203,6 +203,12 @@ public final class PropertyDefinition {
             metaProperties.add(property);
         }
 
+        /** Returns whether {@link #add} rejects {@code property} for its name or its metadata bits. */
+        boolean isConflicting(BlockProperty<?> property) {
+            return names.contains(property.getName())
+                    || (property instanceof MetaProperty<?>meta && (meta.getMask() & usedBits) != 0);
+        }
+
         private void addSaved(SavedProperty<?> property) {
             long combinations = (long) savedCombinations * property.getValues().size();
             if (combinations > MAX_SAVED_COMBINATIONS) {
