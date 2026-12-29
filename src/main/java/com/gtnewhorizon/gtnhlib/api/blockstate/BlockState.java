@@ -77,7 +77,7 @@ public final class BlockState {
 
     /**
      * Returns the {@code BlockState} whose {@link #toString} is {@code stateText}. A saved text becomes invalid when a
-     * mod removes the block or changes the block's stored properties.
+     * mod removes the block or changes the block's stored properties. The block must be registered.
      *
      * @throws IllegalArgumentException if {@code stateText} is invalid
      */

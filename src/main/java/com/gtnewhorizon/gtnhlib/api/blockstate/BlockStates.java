@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
@@ -158,8 +159,10 @@ public final class BlockStates {
      * </pre>
      *
      * The metadata is {@link Item#getMetadata} of the item's damage, and each {@link SavedProperty} and
-     * {@link ContextualProperty} has the default value. An {@link IItemStateReader} of the block can change the values.
-     * An item without a block has the state {@link #AIR}.
+     * {@link ContextualProperty} has the default value, or the value of an {@link IContextualReader#ofState} reader. An
+     * {@link IItemStateReader} of the block can change the values. An item without a block has the state {@link #AIR}.
+     *
+     * @throws IllegalStateException for a value that {@link IContextualReader#read} rejects
      */
     public static ContextualState getContextualState(ItemStack stack) {
         Item item = stack.getItem();
@@ -169,11 +172,13 @@ public final class BlockStates {
     }
 
     /**
-     * Returns {@code state} with the default value of each {@link ContextualProperty}. Use this for a block without a
-     * position.
+     * Returns {@code state} with a value for each {@link ContextualProperty}. The value is the default, or the value of
+     * an {@link IContextualReader#ofState} reader. Use this for a block without a position.
+     *
+     * @throws IllegalStateException for a value that {@link IContextualReader#read} rejects
      */
     public static ContextualState getContextualState(BlockState state) {
-        return new ContextualState(state, state.getDefinition().getContextualDefaults());
+        return new ContextualState(state, state.getDefinition().readContextualValues(state));
     }
 
     /**
@@ -235,7 +240,7 @@ public final class BlockStates {
     public static void defineProperties(Block block, Consumer<PropertyDefinition.Builder> definer) {
         ExternalDefiner external = createExternalDefiner(
                 "block " + Block.blockRegistry.getNameForObject(block),
-                definer);
+                (definedBlock, properties) -> definer.accept(properties));
         synchronized (LOCK) {
             checkUndefined(block);
             EXTERNAL_DEFINITIONS.computeIfAbsent(block, key -> new ArrayList<>()).add(external);
@@ -258,6 +263,12 @@ public final class BlockStates {
      */
     public static void defineProperties(Class<? extends Block> blockClass,
             Consumer<PropertyDefinition.Builder> definer) {
+        defineProperties(blockClass, (block, properties) -> definer.accept(properties));
+    }
+
+    /** Adds properties that depend on the block. {@code definer} runs once for each block of {@code blockClass}. */
+    static void defineProperties(Class<? extends Block> blockClass,
+            BiConsumer<Block, PropertyDefinition.Builder> definer) {
         ExternalDefiner external = createExternalDefiner(blockClass.getName(), definer);
         synchronized (LOCK) {
             for (Object block : Block.blockRegistry) {
@@ -269,7 +280,8 @@ public final class BlockStates {
         }
     }
 
-    private static ExternalDefiner createExternalDefiner(String target, Consumer<PropertyDefinition.Builder> definer) {
+    private static ExternalDefiner createExternalDefiner(String target,
+            BiConsumer<Block, PropertyDefinition.Builder> definer) {
         ModContainer mod = Loader.instance().activeModContainer();
         if (mod == null || !isPreInit()) {
             throw new IllegalStateException(
@@ -527,7 +539,7 @@ public final class BlockStates {
                 Comparator.comparing((ExternalDefiner external) -> external.modId().equals(GTNHLib.MODID))
                         .thenComparing(ExternalDefiner::modId));
         for (ExternalDefiner external : definers) {
-            external.definer().accept(builder);
+            external.definer().accept(block, builder);
         }
         OldPropertyRedirect.addOldProperties(block, blockName, builder);
         return builder.build();
@@ -557,5 +569,5 @@ public final class BlockStates {
     }
 
     @Desugar
-    private record ExternalDefiner(String modId, Consumer<PropertyDefinition.Builder> definer) {}
+    private record ExternalDefiner(String modId, BiConsumer<Block, PropertyDefinition.Builder> definer) {}
 }
