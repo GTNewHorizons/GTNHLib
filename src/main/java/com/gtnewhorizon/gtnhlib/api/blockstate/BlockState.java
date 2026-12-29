@@ -2,6 +2,8 @@ package com.gtnewhorizon.gtnhlib.api.blockstate;
 
 import java.util.List;
 import java.util.StringJoiner;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
@@ -66,6 +68,37 @@ public final class BlockState {
                 metadata,
                 PropertyDefinition.EMPTY,
                 PropertyDefinition.EMPTY.getSavedDefaults());
+    }
+
+    // matches:
+    // `minecraft:wool@14`
+    // `mymod:tank@8[running=true,level=5]`
+    private static final Pattern TEXT = Pattern.compile("(.+?)@(\\d{1,5})(?:\\[(.*)])?");
+
+    /**
+     * Returns the {@code BlockState} whose {@link #toString} is {@code stateText}. A saved text becomes invalid when a
+     * mod removes the block or changes the block's stored properties.
+     *
+     * @throws IllegalArgumentException if {@code stateText} is invalid
+     */
+    public static BlockState fromString(String stateText) {
+        Matcher matcher = TEXT.matcher(stateText);
+        if (!matcher.matches()) {
+            throw new IllegalArgumentException(
+                    "Block state text '" + stateText
+                            + "' (expected a text such as mymod:tank@8[running=true,level=5])");
+        }
+
+        // the registry returns air for an unknown name. `checkText()` then rejects the text
+        Block block = (Block) Block.blockRegistry.getObject(matcher.group(1));
+        BlockState state = BlockStates.getState(block, Integer.parseInt(matcher.group(2)));
+        List<SavedProperty<?>> savedProperties = state.definition.getSavedProperties();
+        if (!savedProperties.isEmpty()) {
+            String entries = matcher.group(3) != null ? matcher.group(3) : "";
+            state = BlockStates.getState(block, state.metadata, StateText.parseValues(savedProperties, entries));
+        }
+        StateText.checkText(stateText, state);
+        return state;
     }
 
     public Block getBlock() {
@@ -209,13 +242,18 @@ public final class BlockState {
     }
 
     /**
-     * Returns the block name, the metadata, and the properties:
+     * Returns the block name, the metadata, and the stored properties in {@code [...]}:
      *
      * <pre>
      *     minecraft:wool@14
+     *     mymod:gate@6[facing=north,open=true]
      *     mymod:tank@8[running=true,level=5]
      *     unregistered:4021@0
      * </pre>
+     *
+     * Each {@link MetaProperty} comes before each {@link SavedProperty}. {@code running} is a {@code MetaProperty}, and
+     * {@code level} is a {@code SavedProperty}. {@link ContextualState#toString} has the {@link ContextualProperty}
+     * values too.
      */
     @Override
     public String toString() {
