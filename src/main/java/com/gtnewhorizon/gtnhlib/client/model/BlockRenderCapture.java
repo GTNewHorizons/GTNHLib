@@ -71,7 +71,7 @@ public final class BlockRenderCapture {
 
         Map<ModelQuadFacing, ArrayList<ModelQuadView>> quadsByFacing = new EnumMap<>(ModelQuadFacing.class);
         IIcon particle = null;
-        TextureAtlasSprite sprite = null;
+        ArrayList<TextureAtlasSprite> foundSprites = new ArrayList<>();
         int colorMultiplier = block.colorMultiplier(world, x, y, z);
         for (ModelQuadViewMutable capturedQuad : capturedQuads) {
             ModelQuad quad = (ModelQuad) capturedQuad;
@@ -86,9 +86,12 @@ public final class BlockRenderCapture {
             // the tessellator doesn't keep the sprite, the quad's center is inside it on the atlas
             float centerU = (quad.getTexU(0) + quad.getTexU(1) + quad.getTexU(2) + quad.getTexU(3)) / 4.0f;
             float centerV = (quad.getTexV(0) + quad.getTexV(1) + quad.getTexV(2) + quad.getTexV(3)) / 4.0f;
-            // most quads of a block share a sprite, searching the whole atlas is slow
-            if (sprite == null || !isInSprite(sprite, centerU, centerV))
+            // a block has few sprites, searching the whole atlas for each quad is slow
+            TextureAtlasSprite sprite = findSprite(foundSprites, centerU, centerV);
+            if (sprite == null) {
                 sprite = findBlockAtlasSprite(centerU, centerV);
+                if (sprite != null) foundSprites.add(sprite);
+            }
             quad.setSprite(sprite);
             if (particle == null) particle = sprite;
 
@@ -235,14 +238,18 @@ public final class BlockRenderCapture {
                 .getTexture(TextureMap.locationBlocksTexture);
         if (!(blockAtlas instanceof TextureMap textureMap)) return null;
 
-        for (Object value : textureMap.mapUploadedSprites.values()) {
-            TextureAtlasSprite sprite = (TextureAtlasSprite) value;
-            if (isInSprite(sprite, u, v)) return sprite;
-        }
-        return null;
+        return findSprite(textureMap.mapUploadedSprites.values(), u, v);
     }
 
-    private static boolean isInSprite(TextureAtlasSprite sprite, float u, float v) {
-        return u >= sprite.getMinU() && u <= sprite.getMaxU() && v >= sprite.getMinV() && v <= sprite.getMaxV();
+    /** @return null if none of the sprites contains the position */
+    @Nullable
+    private static TextureAtlasSprite findSprite(Iterable<?> sprites, float u, float v) {
+        for (Object value : sprites) {
+            TextureAtlasSprite sprite = (TextureAtlasSprite) value;
+            if (u >= sprite.getMinU() && u <= sprite.getMaxU() && v >= sprite.getMinV() && v <= sprite.getMaxV()) {
+                return sprite;
+            }
+        }
+        return null;
     }
 }

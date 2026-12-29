@@ -14,6 +14,8 @@ import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.biome.WorldChunkManagerHell;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.EmptyChunk;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.chunk.storage.IChunkLoader;
 import net.minecraft.world.storage.IPlayerFileData;
@@ -53,6 +55,8 @@ public class BlockStateFakeWorld extends World {
     private final Block[] blockByIndex = new Block[WIDTH * WIDTH * WIDTH];
     private final int[] metaByIndex = new int[WIDTH * WIDTH * WIDTH];
     private final TileEntity[] tileEntityByIndex = new TileEntity[WIDTH * WIDTH * WIDTH];
+    /** dark and without sky, for the methods of {@link World} that read light, heights or entities from a chunk */
+    private final Chunk emptyChunk = new EmptyChunk(this, 0, 0);
 
     /** @param biome null for plains */
     public BlockStateFakeWorld(int x, int y, int z, @Nullable BiomeGenBase biome) {
@@ -228,11 +232,21 @@ public class BlockStateFakeWorld extends World {
         return this.getBlock(x, y, z).isSideSolid(this, x, y, z, side);
     }
 
+    @Override
+    public boolean isBlockNormalCubeDefault(int x, int y, int z, boolean _default) {
+        return this.getBlock(x, y, z).isNormalCube(this, x, y, z);
+    }
+
     // World
 
     @Override
     protected IChunkProvider createChunkProvider() {
         return null;
+    }
+
+    @Override
+    public Chunk getChunkFromChunkCoords(int chunkX, int chunkZ) {
+        return this.emptyChunk;
     }
 
     // `World.chunkExists()` throws without a chunk provider

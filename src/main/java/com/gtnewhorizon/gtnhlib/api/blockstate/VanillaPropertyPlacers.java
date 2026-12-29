@@ -79,9 +79,6 @@ final class VanillaPropertyPlacers {
         placeBlock(world, x, y, z, cornerSide, state.getState().getBlock(), cornerMetadata);
     }
 
-    private static final MetaProperty<ForgeDirection> LOWER_DOOR_FACING = MetaProperty
-            .ofEnum("facing", 0b0011, WEST, NORTH, EAST, SOUTH);
-
     /** The metadata of the lower half has the facing and the open bit. The metadata of the upper half has the hinge. */
     static void placeOtherDoorHalf(BlockStateFakeWorld world, int x, int y, int z, ContextualState state) {
         final int UPPER_HALF = 0b1000;
@@ -98,7 +95,7 @@ final class VanillaPropertyPlacers {
         ForgeDirection facing = state.get(VanillaProperties.DOOR_FACING);
         // the facing is `UNKNOWN` when the door didn't have a lower half
         if (facing != UNKNOWN) {
-            lowerMetadata = LOWER_DOOR_FACING.write(lowerMetadata, facing);
+            lowerMetadata = VanillaPropertyReaders.LOWER_DOOR_FACING.write(lowerMetadata, facing);
         }
         placeBlock(world, x, y, z, DOWN, block, lowerMetadata);
     }
