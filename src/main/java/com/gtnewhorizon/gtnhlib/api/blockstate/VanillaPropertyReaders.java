@@ -8,8 +8,6 @@ import static net.minecraftforge.common.util.ForgeDirection.UNKNOWN;
 import static net.minecraftforge.common.util.ForgeDirection.UP;
 import static net.minecraftforge.common.util.ForgeDirection.WEST;
 
-import java.util.Locale;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.BlockDoor;
@@ -47,6 +45,7 @@ import com.gtnewhorizon.gtnhlib.geometry.Axis;
 final class VanillaPropertyReaders {
 
     static final int DOUBLE_TALL_GRASS = 2;
+    static final String NO_PLANT = "none";
     // signs and skulls
     private static final int ROTATION_STEPS = 16;
 
@@ -55,14 +54,16 @@ final class VanillaPropertyReaders {
     /** Returns the property of fences, panes and walls. */
     static ContextualProperty<Boolean> createConnection(ForgeDirection side) {
         return ContextualProperty.ofBoolean(
-                nameSide(side),
+                BlockProperty.nameConstant(side),
                 false,
                 (access, x, y, z, state) -> isConnected(access, x, y, z, state.getBlock(), side));
     }
 
     static ContextualProperty<Boolean> createFireSide(ForgeDirection side) {
-        return ContextualProperty
-                .ofBoolean(nameSide(side), false, (access, x, y, z, state) -> isBurning(access, x, y, z, side));
+        return ContextualProperty.ofBoolean(
+                BlockProperty.nameConstant(side),
+                false,
+                (access, x, y, z, state) -> isBurning(access, x, y, z, side));
     }
 
     /**
@@ -70,13 +71,9 @@ final class VanillaPropertyReaders {
      */
     static ContextualProperty<WireConnection> createWireConnection(ForgeDirection side, int powerSide) {
         return ContextualProperty.ofEnum(
-                nameSide(side),
+                BlockProperty.nameConstant(side),
                 WireConnection.NONE,
                 (access, x, y, z, state) -> readWireConnection(access, x, y, z, side, powerSide));
-    }
-
-    private static String nameSide(ForgeDirection side) {
-        return side.name().toLowerCase(Locale.ROOT);
     }
 
     private static boolean isConnected(IBlockAccess access, int x, int y, int z, Block block, ForgeDirection side) {
@@ -136,17 +133,12 @@ final class VanillaPropertyReaders {
                 && access.getBlock(x + side.offsetX, y, z + side.offsetZ) == Blocks.cobblestone_wall;
     }
 
+    static final MetaProperty<ForgeDirection> LOWER_DOOR_FACING = MetaProperty
+            .ofEnum("facing", 0b0011, WEST, NORTH, EAST, SOUTH);
+
     static ForgeDirection readDoorFacing(IBlockAccess access, int x, int y, int z, BlockState state) {
         Integer metadata = findLowerDoorMetadata(access, x, y, z, state);
-        if (metadata == null) {
-            return UNKNOWN;
-        }
-        return switch (metadata & 0b0011) {
-            case 0 -> WEST;
-            case 1 -> NORTH;
-            case 2 -> EAST;
-            default -> SOUTH;
-        };
+        return metadata != null ? LOWER_DOOR_FACING.read(metadata) : UNKNOWN;
     }
 
     static boolean readDoorOpen(IBlockAccess access, int x, int y, int z, BlockState state) {
@@ -188,15 +180,26 @@ final class VanillaPropertyReaders {
         return hasLowerHalf ? lowerMetadata & 0b0111 : DOUBLE_TALL_GRASS;
     }
 
-    static int readFlowerPotItem(IBlockAccess access, int x, int y, int z, BlockState state) {
+    static String readFlowerPotItem(IBlockAccess access, int x, int y, int z, BlockState state) {
         // vanilla only draws plants that are blocks
         Item item = access.getTileEntity(x, y, z) instanceof TileEntityFlowerPot pot ? pot.getFlowerPotItem() : null;
-        return item instanceof ItemBlock ? Item.getIdFromItem(item) : 0;
+        return item instanceof ItemBlock ? Item.itemRegistry.getNameForObject(item) : NO_PLANT;
+    }
+
+    /** @throws IllegalArgumentException if no item has the name {@code itemName} */
+    static String parsePlantName(String itemName) {
+        if (!itemName.equals(NO_PLANT) && !Item.itemRegistry.containsKey(itemName)) {
+            throw new IllegalArgumentException(
+                    "Potted plant '" + itemName + "' (expected a registered item such as minecraft:red_flower)");
+        }
+        return itemName;
     }
 
     static int readFlowerPotItemMetadata(IBlockAccess access, int x, int y, int z, BlockState state) {
         return access.getTileEntity(x, y, z) instanceof TileEntityFlowerPot pot ? pot.getFlowerPotData() : 0;
     }
+
+    private static final ForgeDirection[] FRUIT_SIDES = { WEST, EAST, NORTH, SOUTH };
 
     // `BlockStem.getState()` does the same, and exists only on the client
     static ForgeDirection readStemFacing(IBlockAccess access, int x, int y, int z, BlockState state) {
@@ -205,7 +208,7 @@ final class VanillaPropertyReaders {
             return UP;
         }
         Block fruit = ((BlockStem) state.getBlock()).field_149877_a;
-        for (ForgeDirection side : new ForgeDirection[] { WEST, EAST, NORTH, SOUTH }) {
+        for (ForgeDirection side : FRUIT_SIDES) {
             if (access.getBlock(x + side.offsetX, y, z + side.offsetZ) == fruit) {
                 return side;
             }

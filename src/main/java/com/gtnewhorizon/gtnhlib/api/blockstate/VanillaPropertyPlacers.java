@@ -111,8 +111,8 @@ final class VanillaPropertyPlacers {
     }
 
     static void placePottedPlant(BlockStateFakeWorld world, int x, int y, int z, ContextualState state) {
-        int itemId = state.get(VanillaProperties.FLOWER_POT_ITEM);
-        Item plant = itemId != 0 ? Item.getItemById(itemId) : null;
+        // null for an empty pot
+        Item plant = (Item) Item.itemRegistry.getObject(state.get(VanillaProperties.FLOWER_POT_ITEM));
         TileEntityFlowerPot pot = new TileEntityFlowerPot();
         pot.func_145964_a(plant, state.get(VanillaProperties.FLOWER_POT_ITEM_METADATA));
         world.setTileEntity(x, y, z, pot);

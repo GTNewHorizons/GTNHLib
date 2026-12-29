@@ -48,7 +48,7 @@ import com.gtnewhorizon.gtnhlib.geometry.Axis;
 
 /**
  * The properties of vanilla blocks. A mod's block that extends a vanilla class has the properties of that class too. If
- * such a block defines a property with the same name or the same metadata bits, the block has only its own property.
+ * a block or a mod defines a property with the same name or the same metadata bits, the block has only that property.
  */
 public final class VanillaProperties {
 
@@ -164,9 +164,13 @@ public final class VanillaProperties {
             7,
             VanillaPropertyReaders.DOUBLE_TALL_GRASS,
             VanillaPropertyReaders::readDoublePlantVariant);
-    /** The item ID of the plant. 0 for an empty pot. */
-    public static final ContextualProperty<Integer> FLOWER_POT_ITEM = ContextualProperty
-            .ofUnlisted("item", String::valueOf, Integer::valueOf, 0, VanillaPropertyReaders::readFlowerPotItem);
+    /** The name of the plant, or {@code none} for an empty pot. */
+    public static final ContextualProperty<String> FLOWER_POT_ITEM = ContextualProperty.ofUnlisted(
+            "item",
+            itemName -> itemName,
+            VanillaPropertyReaders::parsePlantName,
+            VanillaPropertyReaders.NO_PLANT,
+            VanillaPropertyReaders::readFlowerPotItem);
     public static final ContextualProperty<Integer> FLOWER_POT_ITEM_METADATA = ContextualProperty.ofUnlisted(
             "item_meta",
             String::valueOf,
