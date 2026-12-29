@@ -89,8 +89,13 @@ public final class BlockState {
                             + "' (expected a text such as mymod:tank@8[running=true,level=5])");
         }
 
-        // the registry returns air for an unknown name. `checkText()` then rejects the text
-        Block block = (Block) Block.blockRegistry.getObject(matcher.group(1));
+        String blockName = matcher.group(1);
+        if (!Block.blockRegistry.containsKey(blockName)) {
+            throw new IllegalArgumentException(
+                    "Block state text '" + stateText + "' (expected a registered block, not '" + blockName + "')");
+        }
+
+        Block block = (Block) Block.blockRegistry.getObject(blockName);
         BlockState state = BlockStates.getState(block, Integer.parseInt(matcher.group(2)));
         List<SavedProperty<?>> savedProperties = state.definition.getSavedProperties();
         if (!savedProperties.isEmpty()) {
