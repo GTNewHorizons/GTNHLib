@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
@@ -227,7 +228,7 @@ public final class BlockStates {
     public static void defineProperties(Block block, Consumer<PropertyDefinition.Builder> definer) {
         ExternalDefiner external = createExternalDefiner(
                 "block " + Block.blockRegistry.getNameForObject(block),
-                definer);
+                (definedBlock, properties) -> definer.accept(properties));
         synchronized (LOCK) {
             checkUndefined(block);
             EXTERNAL_DEFINITIONS.computeIfAbsent(block, key -> new ArrayList<>()).add(external);
@@ -250,6 +251,12 @@ public final class BlockStates {
      */
     public static void defineProperties(Class<? extends Block> blockClass,
             Consumer<PropertyDefinition.Builder> definer) {
+        defineProperties(blockClass, (block, properties) -> definer.accept(properties));
+    }
+
+    /** Adds properties that depend on the block. {@code definer} runs once for each block of {@code blockClass}. */
+    static void defineProperties(Class<? extends Block> blockClass,
+            BiConsumer<Block, PropertyDefinition.Builder> definer) {
         ExternalDefiner external = createExternalDefiner(blockClass.getName(), definer);
         synchronized (LOCK) {
             for (Object block : Block.blockRegistry) {
@@ -261,7 +268,8 @@ public final class BlockStates {
         }
     }
 
-    private static ExternalDefiner createExternalDefiner(String target, Consumer<PropertyDefinition.Builder> definer) {
+    private static ExternalDefiner createExternalDefiner(String target,
+            BiConsumer<Block, PropertyDefinition.Builder> definer) {
         ModContainer mod = Loader.instance().activeModContainer();
         if (mod == null || !isPreInit()) {
             throw new IllegalStateException(
@@ -519,7 +527,7 @@ public final class BlockStates {
                 Comparator.comparing((ExternalDefiner external) -> external.modId().equals(GTNHLib.MODID))
                         .thenComparing(ExternalDefiner::modId));
         for (ExternalDefiner external : definers) {
-            external.definer().accept(builder);
+            external.definer().accept(block, builder);
         }
         return builder.build();
     }
@@ -548,5 +556,5 @@ public final class BlockStates {
     }
 
     @Desugar
-    private record ExternalDefiner(String modId, Consumer<PropertyDefinition.Builder> definer) {}
+    private record ExternalDefiner(String modId, BiConsumer<Block, PropertyDefinition.Builder> definer) {}
 }

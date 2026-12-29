@@ -89,15 +89,16 @@ public final class VanillaProperties {
     public static final MetaProperty<ForgeDirection> TRAPDOOR_UP = MetaProperty.ofEnum("up", 0b1000, DOWN, UP);
 
     /**
-     * Whether a single slab is in the upper half. Don't use this for a double slab, which stores something else in the
-     * same bit. {@link #SLAB_TYPE} works for both.
+     * Whether a single slab is in the upper half. A double slab doesn't have this property. {@link #SLAB_TYPE} works
+     * for both.
      */
     public static final MetaProperty<Boolean> SLAB_TOP = MetaProperty.ofBoolean("top", 0b1000);
     public static final ContextualProperty<SlabType> SLAB_TYPE = ContextualProperty
             .ofEnum("type", SlabType.BOTTOM, VanillaPropertyReaders::readSlabType);
 
-    // logs and hay bales
-    public static final MetaProperty<Axis> AXIS = MetaProperty.ofEnum("axis", 0b1100, Axis.Y, Axis.X, Axis.Z);
+    /** The axis of a log or a hay bale. {@link Axis#UNKNOWN} for a log with bark on all sides. */
+    public static final MetaProperty<Axis> AXIS = MetaProperty
+            .ofEnum("axis", 0b1100, Axis.Y, Axis.X, Axis.Z, Axis.UNKNOWN);
     /** {@link Axis#UNKNOWN} for quartz other than pillars. */
     public static final ContextualProperty<Axis> QUARTZ_AXIS = ContextualProperty
             .ofEnum("axis", Axis.UNKNOWN, VanillaPropertyReaders::readQuartzAxis);
@@ -105,11 +106,11 @@ public final class VanillaProperties {
     public static final ContextualProperty<Axis> LEVER_AXIS = ContextualProperty
             .ofEnum("axis", Axis.UNKNOWN, VanillaPropertyReaders::readLeverAxis);
 
-    // powered, detector and activator rails, buttons, levers, pistons, comparators and tripwire hooks
+    // powered, detector and activator rails, buttons, levers, pistons, unpowered comparators and tripwire hooks
     public static final MetaProperty<Boolean> POWERED = MetaProperty.ofBoolean("powered", 0b1000);
     public static final ContextualProperty<Boolean> PRESSURE_PLATE_POWERED = ContextualProperty
             .ofBoolean("powered", false, (access, x, y, z, state) -> state.getMetadata() != 0);
-    /** Redstone torches, repeaters and redstone lamps have a separate block for the powered state. */
+    /** Redstone torches, repeaters, comparators and redstone lamps have a separate block for the powered state. */
     public static final ContextualProperty<Boolean> POWERED_BLOCK = ContextualProperty.ofBoolean(
             "powered",
             false,
@@ -230,7 +231,13 @@ public final class VanillaProperties {
 
         define(BlockRotatedPillar.class, AXIS);
         define(BlockQuartz.class, QUARTZ_AXIS);
-        define(BlockSlab.class, SLAB_TOP, SLAB_TYPE);
+        define(BlockSlab.class, SLAB_TYPE);
+        BlockStates.defineProperties(BlockSlab.class, (slab, properties) -> {
+            boolean isDoubleSlab = slab.isOpaqueCube();
+            if (!isDoubleSlab) {
+                addUnlessConflicting(properties, SLAB_TOP);
+            }
+        });
         define(BlockStairs.class, STAIRS_HALF, STAIRS_SHAPE);
         BlockStates.defineProperties(BlockStairs.class, properties -> {
             if (addUnlessConflicting(properties, STAIRS_FACING)) {
@@ -249,9 +256,8 @@ public final class VanillaProperties {
         define(BlockFlowerPot.class, FLOWER_POT_ITEM, FLOWER_POT_ITEM_METADATA);
         define(BlockStem.class, STEM_FACING);
         define(Blocks.tripwire_hook, REPEATER_FACING, POWERED, TRIPWIRE_HOOK_CONNECTED);
-        for (Block comparator : new Block[] { Blocks.unpowered_comparator, Blocks.powered_comparator }) {
-            define(comparator, REPEATER_FACING, COMPARATOR_MODE, POWERED);
-        }
+        define(Blocks.unpowered_comparator, REPEATER_FACING, COMPARATOR_MODE, POWERED);
+        define(Blocks.powered_comparator, REPEATER_FACING, COMPARATOR_MODE);
 
         Consumer<PropertyDefinition.Builder> poweredBlock = properties -> {
             if (addUnlessConflicting(properties, POWERED_BLOCK)) {
@@ -265,6 +271,7 @@ public final class VanillaProperties {
             define(repeater, REPEATER_FACING, REPEATER_DELAY);
             BlockStates.defineProperties(repeater, poweredBlock);
         }
+        BlockStates.defineProperties(Blocks.powered_comparator, poweredBlock);
         for (Block torch : new Block[] { Blocks.unlit_redstone_torch, Blocks.redstone_torch }) {
             BlockStates.defineProperties(torch, poweredBlock);
         }

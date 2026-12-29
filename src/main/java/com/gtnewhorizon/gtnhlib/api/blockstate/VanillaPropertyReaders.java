@@ -329,6 +329,8 @@ final class VanillaPropertyReaders {
     }
 
     static boolean isPoweredBlock(Block block) {
-        return block == Blocks.redstone_torch || block == Blocks.powered_repeater || block == Blocks.lit_redstone_lamp;
+        return block == Blocks.redstone_torch || block == Blocks.powered_repeater
+                || block == Blocks.powered_comparator
+                || block == Blocks.lit_redstone_lamp;
     }
 }
