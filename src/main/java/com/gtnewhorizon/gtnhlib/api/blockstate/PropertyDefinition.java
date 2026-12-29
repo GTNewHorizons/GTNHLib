@@ -75,6 +75,14 @@ public final class PropertyDefinition {
     }
 
     /**
+     * Returns whether the block has an {@link IContextualPlacer}, which a block needs when its shape depends on the
+     * neighbors or the tile entity.
+     */
+    public boolean hasPlacers() {
+        return !placers.isEmpty();
+    }
+
+    /**
      * Returns how many combinations of {@link SavedProperty} values the block has. Two booleans and a number from 0 to
      * 15 make 64. A block without a {@code SavedProperty} has 1.
      */
