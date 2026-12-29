@@ -523,8 +523,8 @@ public final class BlockStates {
 
     // callers hold LOCK
     private static PropertyDefinition buildDefinition(Block block) {
-        PropertyDefinition.Builder builder = new PropertyDefinition.Builder(
-                String.valueOf(Block.blockRegistry.getNameForObject(block)));
+        String blockName = String.valueOf(Block.blockRegistry.getNameForObject(block));
+        PropertyDefinition.Builder builder = new PropertyDefinition.Builder(blockName);
         if (block instanceof IBlockWithProperties definingBlock) {
             definingBlock.defineProperties(builder);
         }
@@ -541,6 +541,7 @@ public final class BlockStates {
         for (ExternalDefiner external : definers) {
             external.definer().accept(block, builder);
         }
+        OldPropertyRedirect.addOldProperties(block, blockName, builder);
         return builder.build();
     }
 
