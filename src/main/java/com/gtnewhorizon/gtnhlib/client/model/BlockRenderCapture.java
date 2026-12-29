@@ -71,6 +71,7 @@ public final class BlockRenderCapture {
 
         Map<ModelQuadFacing, ArrayList<ModelQuadView>> quadsByFacing = new EnumMap<>(ModelQuadFacing.class);
         IIcon particle = null;
+        TextureAtlasSprite sprite = null;
         int colorMultiplier = block.colorMultiplier(world, x, y, z);
         for (ModelQuadViewMutable capturedQuad : capturedQuads) {
             ModelQuad quad = (ModelQuad) capturedQuad;
@@ -85,7 +86,9 @@ public final class BlockRenderCapture {
             // the tessellator doesn't keep the sprite, the quad's center is inside it on the atlas
             float centerU = (quad.getTexU(0) + quad.getTexU(1) + quad.getTexU(2) + quad.getTexU(3)) / 4.0f;
             float centerV = (quad.getTexV(0) + quad.getTexV(1) + quad.getTexV(2) + quad.getTexV(3)) / 4.0f;
-            TextureAtlasSprite sprite = findBlockAtlasSprite(centerU, centerV);
+            // most quads of a block share a sprite, searching the whole atlas is slow
+            if (sprite == null || !isInSprite(sprite, centerU, centerV))
+                sprite = findBlockAtlasSprite(centerU, centerV);
             quad.setSprite(sprite);
             if (particle == null) particle = sprite;
 
@@ -164,7 +167,10 @@ public final class BlockRenderCapture {
             float green = (color >> 8) & 0xFF;
             float blue = (color >> 16) & 0xFF;
 
-            float shade = Math.max(red, Math.max(green, blue)) / multiplierMax;
+            float brightest = Math.max(red, Math.max(green, blue));
+            if (brightest > multiplierMax + COLOR_TOLERANCE) return false;
+
+            float shade = brightest / multiplierMax;
             if (Math.abs(red - (shade * multiplierRed)) > COLOR_TOLERANCE
                     || Math.abs(green - (shade * multiplierGreen)) > COLOR_TOLERANCE
                     || Math.abs(blue - (shade * multiplierBlue)) > COLOR_TOLERANCE) {
@@ -231,10 +237,12 @@ public final class BlockRenderCapture {
 
         for (Object value : textureMap.mapUploadedSprites.values()) {
             TextureAtlasSprite sprite = (TextureAtlasSprite) value;
-            if (u >= sprite.getMinU() && u <= sprite.getMaxU() && v >= sprite.getMinV() && v <= sprite.getMaxV()) {
-                return sprite;
-            }
+            if (isInSprite(sprite, u, v)) return sprite;
         }
         return null;
+    }
+
+    private static boolean isInSprite(TextureAtlasSprite sprite, float u, float v) {
+        return u >= sprite.getMinU() && u <= sprite.getMaxU() && v >= sprite.getMinV() && v <= sprite.getMaxV();
     }
 }
