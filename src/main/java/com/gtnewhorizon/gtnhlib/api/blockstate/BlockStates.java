@@ -159,8 +159,10 @@ public final class BlockStates {
      * </pre>
      *
      * The metadata is {@link Item#getMetadata} of the item's damage, and each {@link SavedProperty} and
-     * {@link ContextualProperty} has the default value. An {@link IItemStateReader} of the block can change the values.
-     * An item without a block has the state {@link #AIR}.
+     * {@link ContextualProperty} has the default value, or the value of an {@link IContextualReader#ofState} reader. An
+     * {@link IItemStateReader} of the block can change the values. An item without a block has the state {@link #AIR}.
+     *
+     * @throws IllegalStateException for a value that {@link IContextualReader#read} rejects
      */
     public static ContextualState getContextualState(ItemStack stack) {
         Item item = stack.getItem();
@@ -170,11 +172,13 @@ public final class BlockStates {
     }
 
     /**
-     * Returns {@code state} with the default value of each {@link ContextualProperty}. Use this for a block without a
-     * position.
+     * Returns {@code state} with a value for each {@link ContextualProperty}. The value is the default, or the value of
+     * an {@link IContextualReader#ofState} reader. Use this for a block without a position.
+     *
+     * @throws IllegalStateException for a value that {@link IContextualReader#read} rejects
      */
     public static ContextualState getContextualState(BlockState state) {
-        return new ContextualState(state, state.getDefinition().getContextualDefaults());
+        return new ContextualState(state, state.getDefinition().readContextualValues(state));
     }
 
     /**
