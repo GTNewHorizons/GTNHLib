@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
@@ -229,8 +230,9 @@ public final class BlockStates {
     /**
      * Adds properties to a block of another mod. Call this in a mod's preInit, before code reads a {@code BlockState}
      * of the block. Several mods can add properties to one block. The properties of
-     * {@link IBlockWithProperties#defineProperties} come first, then the properties of each mod, by mod ID. To add
-     * properties to each block of a class, call {@link #defineProperties(Class, Consumer)}.
+     * {@link IBlockWithProperties#defineProperties} come first, then the properties of each mod, by mod ID, and then
+     * {@link VanillaProperties}. To add properties to each block of a class, call
+     * {@link #defineProperties(Class, Consumer)}.
      *
      * @throws IllegalStateException if code has read the block's definition already, or the call isn't in a mod's
      *                               preInit
@@ -238,7 +240,7 @@ public final class BlockStates {
     public static void defineProperties(Block block, Consumer<PropertyDefinition.Builder> definer) {
         ExternalDefiner external = createExternalDefiner(
                 "block " + Block.blockRegistry.getNameForObject(block),
-                definer);
+                (definedBlock, properties) -> definer.accept(properties));
         synchronized (LOCK) {
             checkUndefined(block);
             EXTERNAL_DEFINITIONS.computeIfAbsent(block, key -> new ArrayList<>()).add(external);
@@ -261,6 +263,12 @@ public final class BlockStates {
      */
     public static void defineProperties(Class<? extends Block> blockClass,
             Consumer<PropertyDefinition.Builder> definer) {
+        defineProperties(blockClass, (block, properties) -> definer.accept(properties));
+    }
+
+    /** Adds properties that depend on the block. {@code definer} runs once for each block of {@code blockClass}. */
+    static void defineProperties(Class<? extends Block> blockClass,
+            BiConsumer<Block, PropertyDefinition.Builder> definer) {
         ExternalDefiner external = createExternalDefiner(blockClass.getName(), definer);
         synchronized (LOCK) {
             for (Object block : Block.blockRegistry) {
@@ -272,7 +280,8 @@ public final class BlockStates {
         }
     }
 
-    private static ExternalDefiner createExternalDefiner(String target, Consumer<PropertyDefinition.Builder> definer) {
+    private static ExternalDefiner createExternalDefiner(String target,
+            BiConsumer<Block, PropertyDefinition.Builder> definer) {
         ModContainer mod = Loader.instance().activeModContainer();
         if (mod == null || !isPreInit()) {
             throw new IllegalStateException(
@@ -524,10 +533,13 @@ public final class BlockStates {
         for (Class<?> blockClass = block.getClass(); blockClass != null; blockClass = blockClass.getSuperclass()) {
             definers.addAll(CLASS_DEFINITIONS.getOrDefault(blockClass, Collections.emptyList()));
         }
-        // packets need the same order of saved properties on the client and the server
-        definers.sort(Comparator.comparing(ExternalDefiner::modId));
+        // packets need the same order of saved properties on the client and the server. `VanillaProperties` skips the
+        // properties that clash with a mod's, so GTNHLib is last
+        definers.sort(
+                Comparator.comparing((ExternalDefiner external) -> external.modId().equals(GTNHLib.MODID))
+                        .thenComparing(ExternalDefiner::modId));
         for (ExternalDefiner external : definers) {
-            external.definer().accept(builder);
+            external.definer().accept(block, builder);
         }
         return builder.build();
     }
@@ -556,5 +568,5 @@ public final class BlockStates {
     }
 
     @Desugar
-    private record ExternalDefiner(String modId, Consumer<PropertyDefinition.Builder> definer) {}
+    private record ExternalDefiner(String modId, BiConsumer<Block, PropertyDefinition.Builder> definer) {}
 }

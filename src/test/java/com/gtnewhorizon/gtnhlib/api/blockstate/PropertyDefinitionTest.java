@@ -2,14 +2,20 @@ package com.gtnewhorizon.gtnhlib.api.blockstate;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
 
+import net.minecraft.block.BlockStoneSlab;
+
 import org.junit.jupiter.api.Test;
+
+import com.gtnewhorizon.gtnhlib.api.blockstate.VanillaProperties.SlabType;
 
 /**
  * Checks how properties convert values to metadata bits, saved indexes, names, and text, and which values they reject.
@@ -113,6 +119,11 @@ class PropertyDefinitionTest {
         assertThrows(IllegalArgumentException.class, () -> define(running, overlapping));
         SavedProperty<Boolean> sameName = SavedProperty.ofBoolean("running", false);
         assertThrows(IllegalArgumentException.class, () -> define(running, sameName));
+        PropertyDefinition.Builder builder = new PropertyDefinition.Builder("test:block");
+        builder.add(running);
+        assertTrue(builder.isConflicting(overlapping));
+        assertTrue(builder.isConflicting(sameName));
+        assertFalse(builder.isConflicting(MetaProperty.ofInteger("level", 0, 1, 0b1000)));
         final int HALF_BITS_VALUES = 1 << 8;
         SavedProperty<Integer> low = SavedProperty.ofInteger("low", 1, HALF_BITS_VALUES, 1);
         SavedProperty<Integer> high = SavedProperty.ofInteger("high", 1, HALF_BITS_VALUES, 1);
@@ -144,6 +155,10 @@ class PropertyDefinitionTest {
         }
         assertThrows(IllegalStateException.class, () -> level.read(null, 2, 0, 0, null));
         assertThrows(IllegalStateException.class, () -> level.read(null, 13, 0, 0, null));
+
+        assertSlabType(SlabType.BOTTOM, false, 0);
+        assertSlabType(SlabType.TOP, false, 0b1000);
+        assertSlabType(SlabType.DOUBLE, true, 0);
     }
 
     @Test
@@ -208,6 +223,16 @@ class PropertyDefinitionTest {
             assertThrows(IllegalArgumentException.class, () -> defaults.with(level, 2));
             assertThrows(IllegalArgumentException.class, () -> defaults.with(level, 13));
         }
+    }
+
+    private static void assertSlabType(SlabType expected, boolean isDoubleSlab, int metadata) {
+        PropertyDefinition definition = define(VanillaProperties.SLAB_TYPE);
+        BlockState slab = BlockState.createRegisteredState(
+                new BlockStoneSlab(isDoubleSlab),
+                metadata,
+                definition,
+                definition.getSavedDefaults());
+        assertArrayEquals(new Object[] { expected }, definition.readContextualValues(slab));
     }
 
     private static PropertyDefinition define(BlockProperty<?>... properties) {
