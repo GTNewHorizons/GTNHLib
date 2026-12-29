@@ -18,6 +18,9 @@
  * BlockStates.setValue(world, x, y, z, BlockMachine.FACING, ForgeDirection.NORTH, 3);
  * </pre>
  *
+ * You can't give properties to air.
+ *
+ * <p>
  * The main classes:
  * <ul>
  * <li>{@link BlockProperty} has the three kinds of properties. A {@link MetaProperty} and a {@link ContextualProperty}
