@@ -31,7 +31,6 @@ public final class PropertyDefinition {
     private final Object[] savedDefaults;
     private final int savedCombinations;
     private final List<ContextualProperty<?>> contextualProperties;
-    private final Object[] contextualDefaults;
     private final List<IItemStateReader> itemReaders;
 
     private PropertyDefinition(List<MetaProperty<?>> metaProperties, List<SavedProperty<?>> savedProperties,
@@ -46,7 +45,6 @@ public final class PropertyDefinition {
         }
         this.savedCombinations = savedCombinations;
         this.contextualProperties = ImmutableList.copyOf(contextualProperties);
-        this.contextualDefaults = contextualProperties.stream().map(ContextualProperty::getDefaultValue).toArray();
         this.itemReaders = ImmutableList.copyOf(itemReaders);
     }
 
@@ -97,6 +95,28 @@ public final class PropertyDefinition {
         return values;
     }
 
+    Object[] readContextualValues(BlockState state) {
+        Object[] values = new Object[contextualProperties.size()];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = contextualProperties.get(i).readWithoutPosition(state);
+        }
+        return values;
+    }
+
+    /**
+     * Returns a copy of {@code contextualValues} with the {@link IContextualReader#ofState} values of {@code state}.
+     */
+    Object[] updateContextualValues(Object[] contextualValues, BlockState state) {
+        Object[] values = contextualValues.clone();
+        for (int i = 0; i < values.length; i++) {
+            ContextualProperty<?> property = contextualProperties.get(i);
+            if (property.isReadFromState()) {
+                values[i] = property.readWithoutPosition(state);
+            }
+        }
+        return values;
+    }
+
     ContextualState readItemState(ItemStack stack, ContextualState defaultState) {
         ContextualState state = defaultState;
         for (IItemStateReader reader : itemReaders) {
@@ -108,11 +128,6 @@ public final class PropertyDefinition {
     // states share the array, so callers don't write into it
     Object[] getSavedDefaults() {
         return savedDefaults;
-    }
-
-    // states share the array, so callers don't write into it
-    Object[] getContextualDefaults() {
-        return contextualDefaults;
     }
 
     int encodeSavedValues(Object[] savedValues) {

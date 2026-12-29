@@ -123,10 +123,24 @@ class PropertyDefinitionTest {
 
     @Test
     void contextualReaderReturnsAValueOfTheProperty() {
+        final int DEFAULT_LEVEL = 7;
+        final int WORLD_LEVEL = 12;
+        final int OUTDATED_LEVEL = 3;
         ContextualProperty<Integer> level = ContextualProperty
-                .ofInteger("level", 3, 12, 7, (access, x, y, z, state) -> x);
+                .ofInteger("level", 3, 12, DEFAULT_LEVEL, (access, x, y, z, state) -> x);
+        ContextualProperty<Integer> stateLevel = ContextualProperty
+                .ofInteger("state_level", 3, 12, DEFAULT_LEVEL, IContextualReader.ofState(BlockState::getMetadata));
+        MetaProperty<Integer> metadata = MetaProperty.ofInteger("metadata", 0, 15, 0b1111);
+        PropertyDefinition definition = define(metadata, level, stateLevel);
         for (int value : level.getValues()) {
             assertEquals(value, level.read(null, value, 0, 0, null));
+            BlockState state = BlockState.createRegisteredState(null, value, definition, definition.getSavedDefaults());
+            assertArrayEquals(new Object[] { DEFAULT_LEVEL, value }, definition.readContextualValues(state));
+            // with() needs a registered block to change the metadata. Start from an outdated value
+            Object[] outdatedValues = { WORLD_LEVEL, OUTDATED_LEVEL };
+            ContextualState changed = new ContextualState(state, outdatedValues).with(metadata, value);
+            assertEquals(WORLD_LEVEL, changed.get(level));
+            assertEquals(value, changed.get(stateLevel));
         }
         assertThrows(IllegalStateException.class, () -> level.read(null, 2, 0, 0, null));
         assertThrows(IllegalStateException.class, () -> level.read(null, 13, 0, 0, null));
@@ -187,7 +201,7 @@ class PropertyDefinitionTest {
             builder.addItemReader((stack, state) -> state.with(copy, state.get(level)));
             PropertyDefinition definition = builder.build();
             BlockState state = BlockState.createRegisteredState(null, 0, definition, definition.getSavedDefaults());
-            ContextualState defaults = new ContextualState(state, definition.getContextualDefaults());
+            ContextualState defaults = new ContextualState(state, definition.readContextualValues(state));
 
             assertEquals(value, definition.readItemState(null, defaults).get(copy));
             assertEquals(DEFAULT_LEVEL, defaults.get(level));
