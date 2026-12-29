@@ -21,6 +21,7 @@ import net.minecraft.client.particle.EntityDiggingFX;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
@@ -334,14 +335,23 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
 
     @Override
     public void renderItem(ItemRenderType type, ItemStack stack, Object... data) {
+        BakedModel model = ModelRegistry.getItemModel(stack.getItem());
+        if (model == null) {
+            itemContext.set(stack, RAND);
+            model = ModelRegistry.getBakedModel(itemContext);
+            itemContext.reset();
+        }
+        renderItemModel(type, stack, model);
+    }
+
+    public void renderItemModel(ItemRenderType type, ItemStack stack, BakedModel model) {
         Block block = Block.getBlockFromItem(stack.getItem());
-        if (block == null) return;
         int meta = stack.getItemDamage();
 
         final Tessellator tesselator = TessellatorManager.get();
         itemContext.set(stack, RAND);
 
-        final BakedModel model = ModelRegistry.getBakedModel(itemContext);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
 
         GL11.glPushMatrix();
         GL11.glEnable(GL11.GL_BLEND);
