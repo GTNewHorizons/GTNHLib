@@ -1,4 +1,4 @@
-package com.gtnewhorizon.gtnhlib.blockstate.core;
+package com.gtnewhorizon.gtnhlib.api.blockstate;
 
 import java.io.File;
 import java.util.Arrays;
@@ -24,13 +24,14 @@ import net.minecraftforge.common.util.ForgeDirection;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A world that only contains the blocks around one position, everything else is air. Used to place a {@link BlockState}
- * without the real world, IE to read a block's model, colors or bounds.
+ * A world that only contains the blocks around one position, everything else is air. Used to place a
+ * {@link ContextualState} without the real world, IE to read a block's model, colors or bounds.
  *
  * <p>
  * Blocks can be set at offsets of at most {@link #MAX_OFFSET} on each axis from the position, setting them doesn't
  * notify any neighbors. Setting a block doesn't create its tile entity, since one created from the meta wouldn't have
- * the real one's contents (IE flower pots would get the plant of their legacy meta). Properties that need one set it.
+ * the real one's contents (IE flower pots would get the plant of their legacy meta). An {@link IContextualPlacer} sets
+ * the tile entity of a block that needs one.
  *
  * <p>
  * Creating a world is expensive, so keep one and {@link #reset} it for each position. Not thread safe, only use it on
@@ -124,6 +125,16 @@ public class BlockStateFakeWorld extends World {
     }
 
     // writing
+
+    /**
+     * Places the block of {@code state} at the position of the world, and runs each {@link IContextualPlacer} of the
+     * block. Call {@link #reset} first to remove the previous state. {@link SavedProperty} values aren't placed.
+     */
+    public void placeState(ContextualState state) {
+        BlockState blockState = state.getState();
+        this.setBlock(this.x, this.y, this.z, blockState.getBlock(), blockState.getMetadata(), 0);
+        blockState.getDefinition().placeContextualValues(this, this.x, this.y, this.z, state);
+    }
 
     /** @return false outside the world */
     @Override
@@ -222,6 +233,12 @@ public class BlockStateFakeWorld extends World {
     @Override
     protected IChunkProvider createChunkProvider() {
         return null;
+    }
+
+    // `World.chunkExists()` throws without a chunk provider
+    @Override
+    protected boolean chunkExists(int chunkX, int chunkZ) {
+        return false;
     }
 
     @Override

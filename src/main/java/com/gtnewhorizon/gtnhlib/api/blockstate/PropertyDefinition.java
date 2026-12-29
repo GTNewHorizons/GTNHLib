@@ -24,6 +24,7 @@ public final class PropertyDefinition {
             ImmutableList.of(),
             1,
             ImmutableList.of(),
+            ImmutableList.of(),
             ImmutableList.of());
 
     private final List<StateProperty<?>> stateProperties;
@@ -33,10 +34,11 @@ public final class PropertyDefinition {
     private final List<ContextualProperty<?>> contextualProperties;
     private final Object[] contextualDefaults;
     private final List<IItemStateReader> itemReaders;
+    private final List<IContextualPlacer> placers;
 
     private PropertyDefinition(List<MetaProperty<?>> metaProperties, List<SavedProperty<?>> savedProperties,
-            int savedCombinations, List<ContextualProperty<?>> contextualProperties,
-            List<IItemStateReader> itemReaders) {
+            int savedCombinations, List<ContextualProperty<?>> contextualProperties, List<IItemStateReader> itemReaders,
+            List<IContextualPlacer> placers) {
         this.stateProperties = ImmutableList.<StateProperty<?>>builder().addAll(metaProperties).addAll(savedProperties)
                 .build();
         this.savedProperties = ImmutableList.copyOf(savedProperties);
@@ -48,6 +50,7 @@ public final class PropertyDefinition {
         this.contextualProperties = ImmutableList.copyOf(contextualProperties);
         this.contextualDefaults = contextualProperties.stream().map(ContextualProperty::getDefaultValue).toArray();
         this.itemReaders = ImmutableList.copyOf(itemReaders);
+        this.placers = ImmutableList.copyOf(placers);
     }
 
     /** Returns the {@link MetaProperty} list in definition order, then the {@link SavedProperty} list. */
@@ -105,6 +108,12 @@ public final class PropertyDefinition {
         return state;
     }
 
+    void placeContextualValues(BlockStateFakeWorld world, int x, int y, int z, ContextualState state) {
+        for (IContextualPlacer placer : placers) {
+            placer.place(world, x, y, z, state);
+        }
+    }
+
     // states share the array, so callers don't write into it
     Object[] getSavedDefaults() {
         return savedDefaults;
@@ -157,6 +166,7 @@ public final class PropertyDefinition {
         private final List<SavedProperty<?>> savedProperties = new ArrayList<>();
         private final List<ContextualProperty<?>> contextualProperties = new ArrayList<>();
         private final List<IItemStateReader> itemReaders = new ArrayList<>();
+        private final List<IContextualPlacer> placers = new ArrayList<>();
         private final Set<String> names = new HashSet<>();
         private int usedBits;
         private int savedCombinations = 1;
@@ -188,6 +198,14 @@ public final class PropertyDefinition {
          */
         public void addItemReader(IItemStateReader reader) {
             itemReaders.add(reader);
+        }
+
+        /**
+         * Adds a placer for {@link BlockStateFakeWorld#placeState}. When a block has several placers, they run in the
+         * order of {@link BlockStates#defineProperties}.
+         */
+        public void addPlacer(IContextualPlacer placer) {
+            placers.add(placer);
         }
 
         private void addMeta(MetaProperty<?> property) {
@@ -231,7 +249,8 @@ public final class PropertyDefinition {
                             savedProperties,
                             savedCombinations,
                             contextualProperties,
-                            itemReaders);
+                            itemReaders,
+                            placers);
         }
     }
 }
