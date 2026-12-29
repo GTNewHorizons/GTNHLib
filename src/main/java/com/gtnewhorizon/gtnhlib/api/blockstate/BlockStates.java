@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
@@ -19,12 +20,14 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
 import org.jetbrains.annotations.ApiStatus;
 
 import com.github.bsideup.jabel.Desugar;
 import com.gtnewhorizon.gtnhlib.GTNHLib;
 import com.gtnewhorizon.gtnhlib.blockstate.mixin.BlockStateHolder;
+import com.gtnewhorizon.gtnhlib.datastructs.palette.PalettizedArray;
 
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.LoaderState;
@@ -131,6 +134,12 @@ public final class BlockStates {
         return isWorldState ? stored : null;
     }
 
+    @Nullable
+    static PalettizedArray<BlockState> findSectionStates(ExtendedBlockStorage section) {
+        IBlockStateStorage registered = storage;
+        return registered != null ? registered.getSectionStates(section) : null;
+    }
+
     /**
      * Returns the {@code BlockState} at a position with a value for each {@link ContextualProperty} of the block.
      *
@@ -227,7 +236,7 @@ public final class BlockStates {
     public static void defineProperties(Block block, Consumer<PropertyDefinition.Builder> definer) {
         ExternalDefiner external = createExternalDefiner(
                 "block " + Block.blockRegistry.getNameForObject(block),
-                definer);
+                (definedBlock, properties) -> definer.accept(properties));
         synchronized (LOCK) {
             checkUndefined(block);
             EXTERNAL_DEFINITIONS.computeIfAbsent(block, key -> new ArrayList<>()).add(external);
@@ -250,6 +259,12 @@ public final class BlockStates {
      */
     public static void defineProperties(Class<? extends Block> blockClass,
             Consumer<PropertyDefinition.Builder> definer) {
+        defineProperties(blockClass, (block, properties) -> definer.accept(properties));
+    }
+
+    /** Adds properties that depend on the block. {@code definer} runs once for each block of {@code blockClass}. */
+    static void defineProperties(Class<? extends Block> blockClass,
+            BiConsumer<Block, PropertyDefinition.Builder> definer) {
         ExternalDefiner external = createExternalDefiner(blockClass.getName(), definer);
         synchronized (LOCK) {
             for (Object block : Block.blockRegistry) {
@@ -261,7 +276,8 @@ public final class BlockStates {
         }
     }
 
-    private static ExternalDefiner createExternalDefiner(String target, Consumer<PropertyDefinition.Builder> definer) {
+    private static ExternalDefiner createExternalDefiner(String target,
+            BiConsumer<Block, PropertyDefinition.Builder> definer) {
         ModContainer mod = Loader.instance().activeModContainer();
         if (mod == null || !isPreInit()) {
             throw new IllegalStateException(
@@ -519,7 +535,7 @@ public final class BlockStates {
                 Comparator.comparing((ExternalDefiner external) -> external.modId().equals(GTNHLib.MODID))
                         .thenComparing(ExternalDefiner::modId));
         for (ExternalDefiner external : definers) {
-            external.definer().accept(builder);
+            external.definer().accept(block, builder);
         }
         return builder.build();
     }
@@ -548,5 +564,5 @@ public final class BlockStates {
     }
 
     @Desugar
-    private record ExternalDefiner(String modId, Consumer<PropertyDefinition.Builder> definer) {}
+    private record ExternalDefiner(String modId, BiConsumer<Block, PropertyDefinition.Builder> definer) {}
 }
