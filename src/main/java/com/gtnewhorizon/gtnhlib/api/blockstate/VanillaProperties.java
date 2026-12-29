@@ -137,13 +137,13 @@ public final class VanillaProperties {
 
     /** Degrees, in steps of 22.5. */
     public static final ContextualProperty<Float> SIGN_ROTATION = ContextualProperty
-            .ofUnlisted("rotation", String::valueOf, 0F, VanillaPropertyReaders::readSignRotation);
+            .ofUnlisted("rotation", String::valueOf, Float::valueOf, 0F, VanillaPropertyReaders::readSignRotation);
     /** The lines of a sign, separated by {@code \n}. */
     public static final ContextualProperty<String> SIGN_TEXT = ContextualProperty
-            .ofUnlisted("text", text -> text, "", VanillaPropertyReaders::readSignText);
+            .ofUnlisted("text", text -> text, text -> text, "", VanillaPropertyReaders::readSignText);
     /** Degrees, rounded down. */
     public static final ContextualProperty<Integer> SKULL_ROTATION = ContextualProperty
-            .ofUnlisted("rotation", String::valueOf, 0, VanillaPropertyReaders::readSkullRotation);
+            .ofUnlisted("rotation", String::valueOf, Integer::valueOf, 0, VanillaPropertyReaders::readSkullRotation);
 
     // fences, panes and walls
     public static final ContextualProperty<Boolean> CONNECTED_EAST = VanillaPropertyReaders.createConnection(EAST);
@@ -166,9 +166,13 @@ public final class VanillaProperties {
             VanillaPropertyReaders::readDoublePlantVariant);
     /** The item ID of the plant. 0 for an empty pot. */
     public static final ContextualProperty<Integer> FLOWER_POT_ITEM = ContextualProperty
-            .ofUnlisted("item", String::valueOf, 0, VanillaPropertyReaders::readFlowerPotItem);
-    public static final ContextualProperty<Integer> FLOWER_POT_ITEM_METADATA = ContextualProperty
-            .ofUnlisted("item_meta", String::valueOf, 0, VanillaPropertyReaders::readFlowerPotItemMetadata);
+            .ofUnlisted("item", String::valueOf, Integer::valueOf, 0, VanillaPropertyReaders::readFlowerPotItem);
+    public static final ContextualProperty<Integer> FLOWER_POT_ITEM_METADATA = ContextualProperty.ofUnlisted(
+            "item_meta",
+            String::valueOf,
+            Integer::valueOf,
+            0,
+            VanillaPropertyReaders::readFlowerPotItemMetadata);
     /** The direction of the fruit. {@code up} for a stem without a fruit. */
     public static final ContextualProperty<ForgeDirection> STEM_FACING = ContextualProperty
             .ofEnum("facing", UP, VanillaPropertyReaders::readStemFacing);
