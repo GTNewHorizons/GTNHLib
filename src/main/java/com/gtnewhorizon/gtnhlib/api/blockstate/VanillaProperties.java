@@ -48,7 +48,7 @@ import com.gtnewhorizon.gtnhlib.geometry.Axis;
 
 /**
  * The properties of vanilla blocks. A mod's block that extends a vanilla class has the properties of that class too. If
- * such a block defines a property with the same name or the same metadata bits, the block has only its own property.
+ * a block or a mod defines a property with the same name or the same metadata bits, the block has only that property.
  */
 public final class VanillaProperties {
 
@@ -137,13 +137,13 @@ public final class VanillaProperties {
 
     /** Degrees, in steps of 22.5. */
     public static final ContextualProperty<Float> SIGN_ROTATION = ContextualProperty
-            .ofUnlisted("rotation", String::valueOf, 0F, VanillaPropertyReaders::readSignRotation);
+            .ofUnlisted("rotation", String::valueOf, Float::valueOf, 0F, VanillaPropertyReaders::readSignRotation);
     /** The lines of a sign, separated by {@code \n}. */
     public static final ContextualProperty<String> SIGN_TEXT = ContextualProperty
-            .ofUnlisted("text", text -> text, "", VanillaPropertyReaders::readSignText);
+            .ofUnlisted("text", text -> text, text -> text, "", VanillaPropertyReaders::readSignText);
     /** Degrees, rounded down. */
     public static final ContextualProperty<Integer> SKULL_ROTATION = ContextualProperty
-            .ofUnlisted("rotation", String::valueOf, 0, VanillaPropertyReaders::readSkullRotation);
+            .ofUnlisted("rotation", String::valueOf, Integer::valueOf, 0, VanillaPropertyReaders::readSkullRotation);
 
     // fences, panes and walls
     public static final ContextualProperty<Boolean> CONNECTED_EAST = VanillaPropertyReaders.createConnection(EAST);
@@ -164,11 +164,19 @@ public final class VanillaProperties {
             7,
             VanillaPropertyReaders.DOUBLE_TALL_GRASS,
             VanillaPropertyReaders::readDoublePlantVariant);
-    /** The item ID of the plant. 0 for an empty pot. */
-    public static final ContextualProperty<Integer> FLOWER_POT_ITEM = ContextualProperty
-            .ofUnlisted("item", String::valueOf, 0, VanillaPropertyReaders::readFlowerPotItem);
-    public static final ContextualProperty<Integer> FLOWER_POT_ITEM_METADATA = ContextualProperty
-            .ofUnlisted("item_meta", String::valueOf, 0, VanillaPropertyReaders::readFlowerPotItemMetadata);
+    /** The name of the plant, or {@code none} for an empty pot. */
+    public static final ContextualProperty<String> FLOWER_POT_ITEM = ContextualProperty.ofUnlisted(
+            "item",
+            itemName -> itemName,
+            VanillaPropertyReaders::parsePlantName,
+            VanillaPropertyReaders.NO_PLANT,
+            VanillaPropertyReaders::readFlowerPotItem);
+    public static final ContextualProperty<Integer> FLOWER_POT_ITEM_METADATA = ContextualProperty.ofUnlisted(
+            "item_meta",
+            String::valueOf,
+            Integer::valueOf,
+            0,
+            VanillaPropertyReaders::readFlowerPotItemMetadata);
     /** The direction of the fruit. {@code up} for a stem without a fruit. */
     public static final ContextualProperty<ForgeDirection> STEM_FACING = ContextualProperty
             .ofEnum("facing", UP, VanillaPropertyReaders::readStemFacing);
