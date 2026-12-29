@@ -10,6 +10,7 @@ import net.minecraft.util.IChatComponent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 
+import com.gtnewhorizon.gtnhlib.api.blockstate.VanillaProperties;
 import com.gtnewhorizon.gtnhlib.blockstate.command.BlockStateCommand;
 import com.gtnewhorizon.gtnhlib.blockstate.init.BlockPropertyInit;
 import com.gtnewhorizon.gtnhlib.brigadier.BrigadierApi;
@@ -100,6 +101,7 @@ public class CommonProxy {
         }
 
         BlockPropertyInit.init();
+        VanillaProperties.define();
 
         ChatComponentCustomRegistry.register(ChatComponentNumber::new);
         ChatComponentCustomRegistry.register(ChatComponentFluid::new);
