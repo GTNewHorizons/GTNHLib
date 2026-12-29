@@ -223,12 +223,32 @@ public final class VanillaProperties {
         define(BlockButton.class, ATTACHED_FACING, POWERED);
         define(Blocks.lever, LEVER_FACING, LEVER_AXIS, POWERED);
         define(BlockPumpkin.class, PUMPKIN_FACING);
-        define(BlockFenceGate.class, PUMPKIN_FACING, OPEN, FENCE_GATE_IN_WALL);
-        define(BlockFence.class, CONNECTED_EAST, CONNECTED_NORTH, CONNECTED_SOUTH, CONNECTED_WEST);
-        define(BlockPane.class, CONNECTED_EAST, CONNECTED_NORTH, CONNECTED_SOUTH, CONNECTED_WEST);
-        define(BlockWall.class, CONNECTED_EAST, CONNECTED_NORTH, CONNECTED_SOUTH, CONNECTED_WEST, WALL_POST);
+        define(BlockFenceGate.class, PUMPKIN_FACING, OPEN);
+        define(BlockFenceGate.class, VanillaPropertyPlacers::placeGateWalls, FENCE_GATE_IN_WALL);
+        define(
+                BlockFence.class,
+                VanillaPropertyPlacers::placeConnections,
+                CONNECTED_EAST,
+                CONNECTED_NORTH,
+                CONNECTED_SOUTH,
+                CONNECTED_WEST);
+        define(
+                BlockPane.class,
+                VanillaPropertyPlacers::placeConnections,
+                CONNECTED_EAST,
+                CONNECTED_NORTH,
+                CONNECTED_SOUTH,
+                CONNECTED_WEST);
+        define(
+                BlockWall.class,
+                VanillaPropertyPlacers::placeConnections,
+                CONNECTED_EAST,
+                CONNECTED_NORTH,
+                CONNECTED_SOUTH,
+                CONNECTED_WEST);
+        define(BlockWall.class, VanillaPropertyPlacers::placeAboveWall, WALL_POST);
         define(BlockTrapDoor.class, TRAPDOOR_FACING, OPEN, TRAPDOOR_UP);
-        define(BlockDoor.class, DOOR_FACING, DOOR_OPEN, DOOR_HINGE);
+        define(BlockDoor.class, VanillaPropertyPlacers::placeOtherDoorHalf, DOOR_FACING, DOOR_OPEN, DOOR_HINGE);
         define(BlockAnvil.class, ANVIL_FACING, ANVIL_DAMAGE);
 
         define(BlockRotatedPillar.class, AXIS);
@@ -240,7 +260,8 @@ public final class VanillaProperties {
                 addUnlessConflicting(properties, SLAB_TOP);
             }
         });
-        define(BlockStairs.class, STAIRS_HALF, STAIRS_SHAPE);
+        define(BlockStairs.class, STAIRS_HALF);
+        define(BlockStairs.class, VanillaPropertyPlacers::placeCornerStairs, STAIRS_SHAPE);
         BlockStates.defineProperties(BlockStairs.class, properties -> {
             if (addUnlessConflicting(properties, STAIRS_FACING)) {
                 properties.addItemReader((stack, state) -> state.with(STAIRS_FACING, WEST));
@@ -252,16 +273,35 @@ public final class VanillaProperties {
             define(rail, RAIL_FACING, RAIL_MODE, POWERED);
         }
         define(BlockBasePressurePlate.class, PRESSURE_PLATE_POWERED);
-        define(BlockRedstoneWire.class, REDSTONE_POWER, WIRE_EAST, WIRE_NORTH, WIRE_SOUTH, WIRE_WEST);
-        define(BlockFire.class, FIRE_EAST, FIRE_NORTH, FIRE_SOUTH, FIRE_UP, FIRE_WEST);
+        define(BlockRedstoneWire.class, REDSTONE_POWER);
+        define(
+                BlockRedstoneWire.class,
+                VanillaPropertyPlacers::placeWires,
+                WIRE_EAST,
+                WIRE_NORTH,
+                WIRE_SOUTH,
+                WIRE_WEST);
+        define(
+                BlockFire.class,
+                VanillaPropertyPlacers::placeBurningBlocks,
+                FIRE_EAST,
+                FIRE_NORTH,
+                FIRE_SOUTH,
+                FIRE_UP,
+                FIRE_WEST);
         BlockStates.defineProperties(BlockDoublePlant.class, properties -> {
             if (addUnlessConflicting(properties, DOUBLE_PLANT_VARIANT)) {
+                properties.addPlacer(VanillaPropertyPlacers::placeLowerPlantHalf);
                 properties.addItemReader(
                         (stack, state) -> state.with(DOUBLE_PLANT_VARIANT, state.getState().getMetadata() & 0b0111));
             }
         });
-        define(BlockFlowerPot.class, FLOWER_POT_ITEM, FLOWER_POT_ITEM_METADATA);
-        define(BlockStem.class, STEM_FACING);
+        define(
+                BlockFlowerPot.class,
+                VanillaPropertyPlacers::placePottedPlant,
+                FLOWER_POT_ITEM,
+                FLOWER_POT_ITEM_METADATA);
+        define(BlockStem.class, VanillaPropertyPlacers::placeFruit, STEM_FACING);
         define(Blocks.tripwire_hook, REPEATER_FACING, POWERED, TRIPWIRE_HOOK_CONNECTED);
         define(Blocks.unpowered_comparator, REPEATER_FACING, COMPARATOR_MODE, POWERED);
         define(Blocks.powered_comparator, REPEATER_FACING, COMPARATOR_MODE, POWERED_BLOCK);
@@ -280,6 +320,14 @@ public final class VanillaProperties {
 
     private static void define(Class<? extends Block> blockClass, BlockProperty<?>... added) {
         BlockStates.defineProperties(blockClass, properties -> addUnlessConflicting(properties, added));
+    }
+
+    private static void define(Class<? extends Block> blockClass, IContextualPlacer placer, BlockProperty<?>... added) {
+        BlockStates.defineProperties(blockClass, properties -> {
+            if (addUnlessConflicting(properties, added)) {
+                properties.addPlacer(placer);
+            }
+        });
     }
 
     /** Returns whether each property was added. */
