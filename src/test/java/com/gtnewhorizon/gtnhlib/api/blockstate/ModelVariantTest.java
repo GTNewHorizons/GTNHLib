@@ -46,9 +46,8 @@ class ModelVariantTest {
         PropertyDefinition.Builder builder = new PropertyDefinition.Builder("test:block");
         builder.add(properties);
         PropertyDefinition definition = builder.build();
-        return new ContextualState(
-                BlockState.createRegisteredState(null, metadata, definition, definition.getSavedDefaults()),
-                definition.getContextualDefaults());
+        BlockState state = BlockState.createRegisteredState(null, metadata, definition, definition.getSavedDefaults());
+        return new ContextualState(state, definition.readContextualValues(state));
     }
 
     private enum Shape {
