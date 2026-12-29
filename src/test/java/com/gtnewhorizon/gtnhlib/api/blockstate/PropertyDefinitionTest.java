@@ -11,7 +11,11 @@ import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
 
+import net.minecraft.block.BlockStoneSlab;
+
 import org.junit.jupiter.api.Test;
+
+import com.gtnewhorizon.gtnhlib.api.blockstate.VanillaProperties.SlabType;
 
 /**
  * Checks how properties convert values to metadata bits, saved indexes, names, and text, and which values they reject.
@@ -151,6 +155,10 @@ class PropertyDefinitionTest {
         }
         assertThrows(IllegalStateException.class, () -> level.read(null, 2, 0, 0, null));
         assertThrows(IllegalStateException.class, () -> level.read(null, 13, 0, 0, null));
+
+        assertSlabType(SlabType.BOTTOM, false, 0);
+        assertSlabType(SlabType.TOP, false, 0b1000);
+        assertSlabType(SlabType.DOUBLE, true, 0);
     }
 
     @Test
@@ -215,6 +223,16 @@ class PropertyDefinitionTest {
             assertThrows(IllegalArgumentException.class, () -> defaults.with(level, 2));
             assertThrows(IllegalArgumentException.class, () -> defaults.with(level, 13));
         }
+    }
+
+    private static void assertSlabType(SlabType expected, boolean isDoubleSlab, int metadata) {
+        PropertyDefinition definition = define(VanillaProperties.SLAB_TYPE);
+        BlockState slab = BlockState.createRegisteredState(
+                new BlockStoneSlab(isDoubleSlab),
+                metadata,
+                definition,
+                definition.getSavedDefaults());
+        assertArrayEquals(new Object[] { expected }, definition.readContextualValues(slab));
     }
 
     private static PropertyDefinition define(BlockProperty<?>... properties) {
