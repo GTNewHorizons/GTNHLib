@@ -4,6 +4,7 @@ import net.minecraftforge.client.event.GuiOpenEvent;
 
 import com.gtnewhorizon.gtnhlib.api.gui.GuiConfirmationWCW;
 import com.gtnewhorizon.gtnhlib.api.gui.WorldConversionWarningManager;
+import com.gtnewhorizon.gtnhlib.config.ConfigSidebar;
 import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 import com.gtnewhorizon.gtnhlib.mixins.early.AccessorGuiNotification;
 import com.gtnewhorizon.gtnhlib.mixins.early.AccessorStartupQuery;
@@ -21,6 +22,7 @@ public class ClientEventHandler {
     // Put here because WorldConversionWarningManager is common and cannot try to import gui classes
     @SubscribeEvent
     public static void onGuiOpen(GuiOpenEvent event) {
+        event.gui = ConfigSidebar.getScreenToOpen(event.gui);
         if (!(event.gui instanceof GuiConfirmation confirmationGui)) return;
 
         StartupQuery query = ((AccessorGuiNotification) confirmationGui).gtnhlib$getQuery();
