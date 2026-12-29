@@ -2,7 +2,9 @@ package com.gtnewhorizon.gtnhlib.api.blockstate;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -111,6 +113,11 @@ class PropertyDefinitionTest {
         assertThrows(IllegalArgumentException.class, () -> define(running, overlapping));
         SavedProperty<Boolean> sameName = SavedProperty.ofBoolean("running", false);
         assertThrows(IllegalArgumentException.class, () -> define(running, sameName));
+        PropertyDefinition.Builder builder = new PropertyDefinition.Builder("test:block");
+        builder.add(running);
+        assertTrue(builder.isConflicting(overlapping));
+        assertTrue(builder.isConflicting(sameName));
+        assertFalse(builder.isConflicting(MetaProperty.ofInteger("level", 0, 1, 0b1000)));
         final int HALF_BITS_VALUES = 1 << 8;
         SavedProperty<Integer> low = SavedProperty.ofInteger("low", 1, HALF_BITS_VALUES, 1);
         SavedProperty<Integer> high = SavedProperty.ofInteger("high", 1, HALF_BITS_VALUES, 1);
