@@ -216,7 +216,7 @@ final class VanillaPropertyReaders {
         return UP;
     }
 
-    static ForgeDirection readLeverFacing(IBlockAccess access, int x, int y, int z, BlockState state) {
+    static ForgeDirection readLeverFacing(BlockState state) {
         return switch (state.getMetadata() & 0b0111) {
             case 1 -> WEST;
             case 2 -> EAST;
@@ -227,7 +227,7 @@ final class VanillaPropertyReaders {
         };
     }
 
-    static Axis readLeverAxis(IBlockAccess access, int x, int y, int z, BlockState state) {
+    static Axis readLeverAxis(BlockState state) {
         return switch (state.getMetadata() & 0b0111) {
             case 0, 6 -> Axis.X;
             case 5, 7 -> Axis.Z;
@@ -235,7 +235,7 @@ final class VanillaPropertyReaders {
         };
     }
 
-    static Axis readQuartzAxis(IBlockAccess access, int x, int y, int z, BlockState state) {
+    static Axis readQuartzAxis(BlockState state) {
         return switch (state.getMetadata()) {
             case 2 -> Axis.Y;
             case 3 -> Axis.X;
@@ -244,14 +244,14 @@ final class VanillaPropertyReaders {
         };
     }
 
-    static SlabType readSlabType(IBlockAccess access, int x, int y, int z, BlockState state) {
+    static SlabType readSlabType(BlockState state) {
         if (state.getBlock().isOpaqueCube()) {
             return SlabType.DOUBLE;
         }
         return (state.getMetadata() & 0b1000) != 0 ? SlabType.TOP : SlabType.BOTTOM;
     }
 
-    static ForgeDirection readRailFacing(IBlockAccess access, int x, int y, int z, BlockState state) {
+    static ForgeDirection readRailFacing(BlockState state) {
         return switch (readRailShape(state)) {
             case 1, 3, 9 -> WEST;
             case 2, 7 -> EAST;
@@ -260,7 +260,7 @@ final class VanillaPropertyReaders {
         };
     }
 
-    static RailMode readRailMode(IBlockAccess access, int x, int y, int z, BlockState state) {
+    static RailMode readRailMode(BlockState state) {
         int shape = readRailShape(state);
         return shape >= 6 ? RailMode.TURNED : shape >= 2 ? RailMode.ASCENDING : RailMode.NONE;
     }
@@ -273,7 +273,7 @@ final class VanillaPropertyReaders {
     }
 
     /** Returns degrees. */
-    static float readSignRotation(IBlockAccess access, int x, int y, int z, BlockState state) {
+    static float readSignRotation(BlockState state) {
         return state.getMetadata() * 360F / ROTATION_STEPS;
     }
 

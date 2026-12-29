@@ -20,7 +20,8 @@ import com.google.common.collect.ImmutableList;
  * </pre>
  *
  * {@code NORTH} is true for a fence with another fence to the north. The argument before the reader is the default
- * value. An item has the default value, because the block of an item doesn't have a position.
+ * value. An item has the default value, because the block of an item doesn't have a position. If the value depends only
+ * on the {@link BlockState}, use {@link IContextualReader#ofState}. The reader then computes the value for an item too.
  *
  * <p>
  * A {@code ContextualProperty} can't be set, so {@link BlockStates#setValue} and {@link BlockState#with} don't accept
@@ -148,5 +149,14 @@ public final class ContextualProperty<T> extends BlockProperty<T> {
                             + ")");
         }
         return value;
+    }
+
+    /** @throws IllegalStateException if the reader returns null or a value that the property doesn't list */
+    T readWithoutPosition(BlockState state) {
+        return isReadFromState() ? read(null, 0, 0, 0, state) : defaultValue;
+    }
+
+    boolean isReadFromState() {
+        return reader instanceof StateReader;
     }
 }

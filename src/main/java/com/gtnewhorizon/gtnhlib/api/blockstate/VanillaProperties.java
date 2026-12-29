@@ -7,8 +7,6 @@ import static net.minecraftforge.common.util.ForgeDirection.SOUTH;
 import static net.minecraftforge.common.util.ForgeDirection.UP;
 import static net.minecraftforge.common.util.ForgeDirection.WEST;
 
-import java.util.function.Consumer;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockAnvil;
 import net.minecraft.block.BlockBasePressurePlate;
@@ -78,9 +76,9 @@ public final class VanillaProperties {
             .ofEnum("facing", WEST, VanillaPropertyReaders::readDoorFacing);
     /** The direction of the block that a lever is attached to. */
     public static final ContextualProperty<ForgeDirection> LEVER_FACING = ContextualProperty
-            .ofEnum("facing", UP, VanillaPropertyReaders::readLeverFacing);
+            .ofEnum("facing", UP, IContextualReader.ofState(VanillaPropertyReaders::readLeverFacing));
     public static final ContextualProperty<ForgeDirection> RAIL_FACING = ContextualProperty
-            .ofEnum("facing", NORTH, VanillaPropertyReaders::readRailFacing);
+            .ofEnum("facing", NORTH, IContextualReader.ofState(VanillaPropertyReaders::readRailFacing));
 
     /** {@link Half#TOP} for upside down stairs. */
     public static final MetaProperty<Half> STAIRS_HALF = MetaProperty.ofEnum("half", 0b0100, Half.BOTTOM, Half.TOP);
@@ -94,29 +92,29 @@ public final class VanillaProperties {
      */
     public static final MetaProperty<Boolean> SLAB_TOP = MetaProperty.ofBoolean("top", 0b1000);
     public static final ContextualProperty<SlabType> SLAB_TYPE = ContextualProperty
-            .ofEnum("type", SlabType.BOTTOM, VanillaPropertyReaders::readSlabType);
+            .ofEnum("type", SlabType.BOTTOM, IContextualReader.ofState(VanillaPropertyReaders::readSlabType));
 
     /** The axis of a log or a hay bale. {@link Axis#UNKNOWN} for a log with bark on all sides. */
     public static final MetaProperty<Axis> AXIS = MetaProperty
             .ofEnum("axis", 0b1100, Axis.Y, Axis.X, Axis.Z, Axis.UNKNOWN);
     /** {@link Axis#UNKNOWN} for quartz other than pillars. */
     public static final ContextualProperty<Axis> QUARTZ_AXIS = ContextualProperty
-            .ofEnum("axis", Axis.UNKNOWN, VanillaPropertyReaders::readQuartzAxis);
+            .ofEnum("axis", Axis.UNKNOWN, IContextualReader.ofState(VanillaPropertyReaders::readQuartzAxis));
     /** {@link Axis#UNKNOWN} for a lever on a wall. */
     public static final ContextualProperty<Axis> LEVER_AXIS = ContextualProperty
-            .ofEnum("axis", Axis.UNKNOWN, VanillaPropertyReaders::readLeverAxis);
+            .ofEnum("axis", Axis.UNKNOWN, IContextualReader.ofState(VanillaPropertyReaders::readLeverAxis));
 
     // powered, detector and activator rails, buttons, levers, pistons, unpowered comparators and tripwire hooks
     public static final MetaProperty<Boolean> POWERED = MetaProperty.ofBoolean("powered", 0b1000);
     public static final ContextualProperty<Boolean> PRESSURE_PLATE_POWERED = ContextualProperty
-            .ofBoolean("powered", false, (access, x, y, z, state) -> state.getMetadata() != 0);
+            .ofBoolean("powered", false, IContextualReader.ofState(state -> state.getMetadata() != 0));
     /** Redstone torches, repeaters, comparators and redstone lamps have a separate block for the powered state. */
     public static final ContextualProperty<Boolean> POWERED_BLOCK = ContextualProperty.ofBoolean(
             "powered",
             false,
-            (access, x, y, z, state) -> VanillaPropertyReaders.isPoweredBlock(state.getBlock()));
+            IContextualReader.ofState(state -> VanillaPropertyReaders.isPoweredBlock(state.getBlock())));
     public static final ContextualProperty<Boolean> FURNACE_LIT = ContextualProperty
-            .ofBoolean("lit", false, (access, x, y, z, state) -> state.getBlock() == Blocks.lit_furnace);
+            .ofBoolean("lit", false, IContextualReader.ofState(state -> state.getBlock() == Blocks.lit_furnace));
 
     // fence gates and trapdoors
     public static final MetaProperty<Boolean> OPEN = MetaProperty.ofBoolean("open", 0b0100);
@@ -134,11 +132,15 @@ public final class VanillaProperties {
     public static final MetaProperty<Boolean> TRIPWIRE_HOOK_CONNECTED = MetaProperty.ofBoolean("connected", 0b0100);
     public static final MetaProperty<Integer> REDSTONE_POWER = MetaProperty.ofInteger("power", 0, 15, 0b1111);
     public static final ContextualProperty<RailMode> RAIL_MODE = ContextualProperty
-            .ofEnum("mode", RailMode.NONE, VanillaPropertyReaders::readRailMode);
+            .ofEnum("mode", RailMode.NONE, IContextualReader.ofState(VanillaPropertyReaders::readRailMode));
 
     /** Degrees, in steps of 22.5. */
-    public static final ContextualProperty<Float> SIGN_ROTATION = ContextualProperty
-            .ofUnlisted("rotation", String::valueOf, Float::valueOf, 0F, VanillaPropertyReaders::readSignRotation);
+    public static final ContextualProperty<Float> SIGN_ROTATION = ContextualProperty.ofUnlisted(
+            "rotation",
+            String::valueOf,
+            Float::valueOf,
+            0F,
+            IContextualReader.ofState(VanillaPropertyReaders::readSignRotation));
     /** The lines of a sign, separated by {@code \n}. */
     public static final ContextualProperty<String> SIGN_TEXT = ContextualProperty
             .ofUnlisted("text", text -> text, text -> text, "", VanillaPropertyReaders::readSignText);
@@ -287,7 +289,13 @@ public final class VanillaProperties {
                 FIRE_SOUTH,
                 FIRE_UP,
                 FIRE_WEST);
-        define(BlockDoublePlant.class, VanillaPropertyPlacers::placeLowerPlantHalf, DOUBLE_PLANT_VARIANT);
+        BlockStates.defineProperties(BlockDoublePlant.class, properties -> {
+            if (addUnlessConflicting(properties, DOUBLE_PLANT_VARIANT)) {
+                properties.addPlacer(VanillaPropertyPlacers::placeLowerPlantHalf);
+                properties.addItemReader(
+                        (stack, state) -> state.with(DOUBLE_PLANT_VARIANT, state.getState().getMetadata() & 0b0111));
+            }
+        });
         define(
                 BlockFlowerPot.class,
                 VanillaPropertyPlacers::placePottedPlant,
@@ -296,25 +304,14 @@ public final class VanillaProperties {
         define(BlockStem.class, VanillaPropertyPlacers::placeFruit, STEM_FACING);
         define(Blocks.tripwire_hook, REPEATER_FACING, POWERED, TRIPWIRE_HOOK_CONNECTED);
         define(Blocks.unpowered_comparator, REPEATER_FACING, COMPARATOR_MODE, POWERED);
-        define(Blocks.powered_comparator, REPEATER_FACING, COMPARATOR_MODE);
-
-        Consumer<PropertyDefinition.Builder> poweredBlock = properties -> {
-            if (addUnlessConflicting(properties, POWERED_BLOCK)) {
-                properties.addItemReader((stack, state) -> {
-                    Block block = state.getState().getBlock();
-                    return state.with(POWERED_BLOCK, VanillaPropertyReaders.isPoweredBlock(block));
-                });
-            }
-        };
+        define(Blocks.powered_comparator, REPEATER_FACING, COMPARATOR_MODE, POWERED_BLOCK);
         for (Block repeater : new Block[] { Blocks.unpowered_repeater, Blocks.powered_repeater }) {
-            define(repeater, REPEATER_FACING, REPEATER_DELAY);
-            BlockStates.defineProperties(repeater, poweredBlock);
+            define(repeater, REPEATER_FACING, REPEATER_DELAY, POWERED_BLOCK);
         }
-        BlockStates.defineProperties(Blocks.powered_comparator, poweredBlock);
         for (Block torch : new Block[] { Blocks.unlit_redstone_torch, Blocks.redstone_torch }) {
-            BlockStates.defineProperties(torch, poweredBlock);
+            define(torch, POWERED_BLOCK);
         }
-        BlockStates.defineProperties(BlockRedstoneLight.class, poweredBlock);
+        define(BlockRedstoneLight.class, POWERED_BLOCK);
     }
 
     private static void define(Block block, BlockProperty<?>... added) {

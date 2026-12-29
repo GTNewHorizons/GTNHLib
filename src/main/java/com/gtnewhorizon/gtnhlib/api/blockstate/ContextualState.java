@@ -29,7 +29,7 @@ public final class ContextualState {
     // index i has the value of the definition's `ContextualProperty` i
     private final Object[] contextualValues;
 
-    // states share the array, so callers don't write into it
+    // the state keeps the array, so callers don't write into it
     ContextualState(BlockState state, Object[] contextualValues) {
         this.state = state;
         this.contextualValues = contextualValues;
@@ -77,13 +77,18 @@ public final class ContextualState {
     }
 
     /**
-     * Returns this {@code ContextualState} with {@code value} for {@code property}.
+     * Returns this {@code ContextualState} with {@code value} for {@code property}. When {@code property} is stored,
+     * each {@link IContextualReader#ofState} reader computes its value again. To set such a value, set it last.
      *
      * @throws IllegalArgumentException for a property the block doesn't have, or a value the property doesn't have
+     * @throws IllegalStateException    for a value that {@link IContextualReader#read} rejects
      */
     public <T> ContextualState with(BlockProperty<T> property, T value) {
         if (property instanceof StateProperty) {
-            return new ContextualState(state.with((StateProperty<T>) property, value), contextualValues);
+            BlockState changedState = state.with((StateProperty<T>) property, value);
+            return new ContextualState(
+                    changedState,
+                    state.getDefinition().updateContextualValues(contextualValues, changedState));
         }
         state.checkProperty(property);
         if (!property.hasValue(value)) {
