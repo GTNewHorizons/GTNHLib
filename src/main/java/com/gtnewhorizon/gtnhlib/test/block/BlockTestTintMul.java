@@ -9,16 +9,21 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-import com.gtnewhorizon.gtnhlib.blockstate.core.BlockPropertyTrait;
-import com.gtnewhorizon.gtnhlib.blockstate.core.BlockState;
-import com.gtnewhorizon.gtnhlib.blockstate.properties.DirectionBlockProperty;
-import com.gtnewhorizon.gtnhlib.blockstate.registry.BlockPropertyRegistry;
+import com.gtnewhorizon.gtnhlib.api.blockstate.ContextualProperty;
+import com.gtnewhorizon.gtnhlib.api.blockstate.IBlockWithProperties;
+import com.gtnewhorizon.gtnhlib.api.blockstate.PropertyDefinition;
 import com.gtnewhorizon.gtnhlib.client.model.color.IBlockColor;
 import com.gtnewhorizon.gtnhlib.util.DirectionUtil;
 
 import cpw.mods.fml.common.registry.GameRegistry;
 
-public class BlockTestTintMul extends Block implements IBlockColor {
+public class BlockTestTintMul extends Block implements IBlockColor, IBlockWithProperties {
+
+    private static final ContextualProperty<ForgeDirection> FACING = ContextualProperty.ofEnum(
+            "facing",
+            ForgeDirection.NORTH,
+            (access, x, y, z, state) -> access.getTileEntity(x, y, z) instanceof TileTestTintMul tile ? tile.getFacing()
+                    : ForgeDirection.NORTH);
 
     public BlockTestTintMul() {
         super(Material.wood);
@@ -30,45 +35,11 @@ public class BlockTestTintMul extends Block implements IBlockColor {
         tintMulTestBlock.setBlockName("model_test_tint_mul");
         GameRegistry.registerBlock(tintMulTestBlock, "model_test_tint_mul");
         GameRegistry.registerTileEntity(TileTestTintMul.class, "tile_test_tint_mul");
+    }
 
-        // Here's an example of a custom, TE-based property
-        final var property = new DirectionBlockProperty() {
-
-            @Override
-            public String getName() {
-                return "facing";
-            }
-
-            /// This DOES support stacks, otherwise the item wouldn't have a facing, and thus wouldn't have a model.
-            @Override
-            public boolean hasTrait(BlockPropertyTrait trait) {
-                return switch (trait) {
-                    case SupportsWorld, WorldMutable, StackMutable, SupportsStacks -> true;
-                    default -> false;
-                };
-            }
-
-            @Override
-            public ForgeDirection getValue(IBlockAccess world, int x, int y, int z) {
-                TileEntity te = world.getTileEntity(x, y, z);
-                if (te instanceof TileTestTintMul tile) return tile.getFacing();
-                return ForgeDirection.NORTH;
-            }
-
-            @Override
-            public void setValue(World world, int x, int y, int z, ForgeDirection value) {
-                TileEntity te = world.getTileEntity(x, y, z);
-                if (te instanceof TileTestTintMul tile) tile.setFacing(value);
-            }
-
-            /// This needs to be implemented for the stack support to work.
-            @Override
-            public ForgeDirection getValue(ItemStack stack) {
-                return ForgeDirection.NORTH;
-            }
-        };
-
-        BlockPropertyRegistry.registerBlockItemProperty(tintMulTestBlock, property);
+    @Override
+    public void defineProperties(PropertyDefinition.Builder properties) {
+        properties.add(FACING);
     }
 
     @Override
@@ -78,10 +49,9 @@ public class BlockTestTintMul extends Block implements IBlockColor {
 
     @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase player, ItemStack itemIn) {
-        BlockState state = BlockPropertyRegistry.getBlockState(world, x, y, z);
-        state.setPropertyValue("facing", DirectionUtil.yawToDirection(player.rotationYaw));
-        state.place(world, x, y, z, 3);
-        state.close();
+        if (world.getTileEntity(x, y, z) instanceof TileTestTintMul tile) {
+            tile.setFacing(DirectionUtil.yawToDirection(player.rotationYaw));
+        }
     }
 
     @Override

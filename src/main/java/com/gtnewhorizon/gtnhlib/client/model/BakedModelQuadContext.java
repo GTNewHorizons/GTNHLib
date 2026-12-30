@@ -8,13 +8,13 @@ import net.minecraft.world.IBlockAccess;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.gtnewhorizon.gtnhlib.blockstate.core.BlockState;
+import com.gtnewhorizon.gtnhlib.api.blockstate.ContextualState;
 import com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.ModelQuadViewMutable;
 import com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.properties.ModelQuadFacing;
 
 public interface BakedModelQuadContext {
 
-    BlockState getBlockState();
+    ContextualState getContextualState();
 
     ModelQuadFacing getQuadFacing();
 
