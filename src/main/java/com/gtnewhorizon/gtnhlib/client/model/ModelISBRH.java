@@ -93,11 +93,14 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
         // Setup for rendering
         final Tessellator tesselator = TessellatorManager.get();
         final IBlockAccess wrappedContext = (world.getBlock(x, y, z) == block) ? world
-                : new WorldWrapper(world, block, x, y, z);
+                : new WorldWrapper(world, block, world.getBlockMetadata(x, y, z), WorldWrapper.NO_FIXED_LIGHT, x, y, z);
         worldContext.set(wrappedContext, x, y, z, RAND);
         final int meta = wrappedContext.getBlockMetadata(x, y, z);
 
-        if (ANGELICA) AngelicaHelper.initAngelicaLighting(tesselator);
+        final boolean isAngelicaMeshing = ANGELICA && AngelicaHelper.isMeshing(tesselator);
+        if (isAngelicaMeshing) AngelicaHelper.initAngelicaLighting(tesselator);
+        final boolean isDrawnWithShaderPack = ANGELICA && !isAngelicaMeshing && AngelicaHelper.isShaderPackInUse();
+        final boolean isShadedByShaderPack = isDrawnWithShaderPack && AngelicaHelper.isShadedByShaderPack();
 
         final BakedModel model = ModelRegistry.getBakedModel(worldContext);
         int color = model.getColor(world, x, y, z, block, meta, RAND);
@@ -139,7 +142,7 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
                 final int lm = getLightMap(block, quad, quad.getLightFace(), world, x, y, z, renderer);
                 tesselator.setBrightness(lm);
 
-                if (ANGELICA) {
+                if (isAngelicaMeshing) {
                     AngelicaHelper.quadAngelicaLighting(
                             tesselator,
                             quad.hasAmbientOcclusion(),
@@ -147,10 +150,15 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
                 }
 
                 final float shade;
-                if (ANGELICA && quad.hasAmbientOcclusion()) {
+                if (isShadedByShaderPack || (isAngelicaMeshing && quad.hasAmbientOcclusion())) {
                     shade = 1;
                 } else {
                     shade = quad.hasDirectionalShading() ? diffuseLight(quad.getComputedFaceNormal()) : 1;
+                }
+
+                if (isDrawnWithShaderPack) {
+                    final int normal = quad.getComputedFaceNormal();
+                    tesselator.setNormal(unpackX(normal), unpackY(normal), unpackZ(normal));
                 }
 
                 tesselator.setColorOpaque_F(r * shade, g * shade, b * shade);
@@ -158,9 +166,25 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
             }
         }
 
-        if (ANGELICA) AngelicaHelper.resetAngelicaLighting(tesselator);
+        if (isAngelicaMeshing) AngelicaHelper.resetAngelicaLighting(tesselator);
         worldContext.reset();
         return rendered;
+    }
+
+    public void renderFallingBlock(World world, Block block, int x, int y, int z, int meta, RenderBlocks renderer) {
+        final Tessellator tesselator = TessellatorManager.get();
+        final boolean renderAllFaces = renderer.renderAllFaces;
+        renderer.renderAllFaces = true;
+
+        tesselator.startDrawingQuads();
+        tesselator.setTranslation(-x - 0.5, -y - 0.5, -z - 0.5);
+        final int light = block.getMixedBrightnessForBlock(world, x, y, z);
+        final var access = new WorldWrapper(world, block, meta, light, x, y, z);
+        renderWorldBlock(access, x, y, z, block, JSON_ISBRH_ID, renderer);
+        tesselator.setTranslation(0, 0, 0);
+        tesselator.draw();
+
+        renderer.renderAllFaces = renderAllFaces;
     }
 
     public void renderQuad(ModelQuadView quad, float x, float y, float z, Tessellator tessellator,
@@ -605,13 +629,15 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
     /// this means we have to actually respect the block passed into [ModelISBRH#renderWorldBlock]. In order to read a
     /// blockstate with that, we wrap the original IBA with one that just returns a slightly different block.
     @Desugar
-    private record WorldWrapper(IBlockAccess wrapped, Block replace, int x, int y, int z)
-            implements IBlockAccess, IBlockStateAccess {
+    private record WorldWrapper(IBlockAccess wrapped, Block replace, int replaceMeta, int fixedLight, int x, int y,
+            int z) implements IBlockAccess, IBlockStateAccess {
+
+        private static final int NO_FIXED_LIGHT = -1;
 
         @Override
         public BlockState gtnhlib$getState(int x, int y, int z) {
             if (x == this.x && y == this.y && z == this.z) {
-                return BlockStates.getState(replace, wrapped.getBlockMetadata(x, y, z));
+                return BlockStates.getState(replace, replaceMeta);
             }
             return BlockStates.getState(wrapped, x, y, z);
         }
@@ -629,11 +655,12 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
 
         @Override
         public int getLightBrightnessForSkyBlocks(int x, int y, int z, int defauld) {
-            return wrapped.getLightBrightnessForSkyBlocks(x, y, z, defauld);
+            return fixedLight != NO_FIXED_LIGHT ? fixedLight : wrapped.getLightBrightnessForSkyBlocks(x, y, z, defauld);
         }
 
         @Override
         public int getBlockMetadata(int x, int y, int z) {
+            if (x == this.x && y == this.y && z == this.z) return replaceMeta;
             return wrapped.getBlockMetadata(x, y, z);
         }
 
