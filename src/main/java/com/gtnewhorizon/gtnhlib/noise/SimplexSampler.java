@@ -19,6 +19,7 @@ public class SimplexSampler implements NoiseSampler {
     public final double originZ;
 
     public SimplexSampler(Random random) {
+        // Without a random origin, all layers of an OctavesSampler would be 0 at the same points
         this.originX = random.nextDouble() * 256.0D;
         this.originY = random.nextDouble() * 256.0D;
         this.originZ = random.nextDouble() * 256.0D;
@@ -58,6 +59,8 @@ public class SimplexSampler implements NoiseSampler {
 
     @Override
     public double sample(double x, double y) {
+        x += originX;
+        y += originY;
         double d = (x + y) * SKEW_FACTOR_2D;
         int i = MathHelper.floor_double(x + d);
         int j = MathHelper.floor_double(y + d);
@@ -86,6 +89,9 @@ public class SimplexSampler implements NoiseSampler {
 
     @Override
     public double sample(double x, double y, double z) {
+        x += originX;
+        y += originY;
+        z += originZ;
         double e = (x + y + z) * 0.3333333333333333D;
         int i = MathHelper.floor_double(x + e);
         int j = MathHelper.floor_double(y + e);
