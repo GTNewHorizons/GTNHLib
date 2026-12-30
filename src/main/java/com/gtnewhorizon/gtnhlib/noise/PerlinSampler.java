@@ -127,17 +127,17 @@ public class PerlinSampler implements NoiseSampler {
     @Override
     public double sample(double x, double y) {
         double t = x + N;
-        t = Math.abs(t);
-        int bx0 = (int) t & BM;
+        double floor = Math.floor(t);
+        int bx0 = (int) floor & BM;
         int bx1 = bx0 + 1 & BM;
-        double rx0 = t - (int) t;
+        double rx0 = t - floor;
         double rx1 = rx0 - 1;
 
         t = y + N;
-        t = Math.abs(t);
-        int by0 = (int) t & BM;
+        floor = Math.floor(t);
+        int by0 = (int) floor & BM;
         int by1 = by0 + 1 & BM;
-        double ry0 = t - (int) t;
+        double ry0 = t - floor;
         double ry1 = ry0 - 1;
 
         int i = p[bx0];

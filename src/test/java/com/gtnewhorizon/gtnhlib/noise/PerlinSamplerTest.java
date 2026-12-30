@@ -53,6 +53,19 @@ class PerlinSamplerTest {
         }
     }
 
+    @Test
+    void noise2dIsNotMirroredBelowMinus4096() {
+        PerlinSampler noise = new PerlinSampler(100);
+        Random rand = new Random(0);
+        for (int i = 0; i < 1000; i++) {
+            double far = -8192 + rand.nextDouble() * 4096;
+            double y = rand.nextDouble() * 256;
+            // The noise repeats every 256 blocks, so 8192 blocks further it is the same again
+            assertEquals(noise.sample(far + 8192, y), noise.sample(far, y), 1e-9, "x = " + far);
+            assertEquals(noise.sample(y, far + 8192), noise.sample(y, far), 1e-9, "y = " + far);
+        }
+    }
+
     /** The values from before the 3D table was fixed */
     @Test
     void noise2dIsUnchanged() {
