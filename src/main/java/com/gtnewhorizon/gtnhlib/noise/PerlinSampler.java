@@ -56,10 +56,12 @@ public class PerlinSampler implements NoiseSampler {
         // generate the pseudo-random permutation table.
         while (--i > 0) {
             k = p_imp[i];
-            j = (int) (rand.nextLong() & DEFAULT_SAMPLE_SIZE);
+            j = (int) (rand.nextLong() & (DEFAULT_SAMPLE_SIZE - 1));
             p_imp[i] = p_imp[j];
             p_imp[j] = k;
         }
+        // The second half repeats the first, so that 3D lookups past 255 wrap around
+        System.arraycopy(p_imp, 0, p_imp, DEFAULT_SAMPLE_SIZE, DEFAULT_SAMPLE_SIZE);
 
         initPerlin1(rand);
     }
