@@ -1,8 +1,13 @@
 package com.gtnewhorizon.gtnhlib.api.blockstate;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
 import org.jetbrains.annotations.ApiStatus;
+
+import com.gtnewhorizon.gtnhlib.datastructs.palette.PalettizedArray;
 
 /**
  * An {@code IBlockStateStorage} stores the {@link BlockState} of each block in a world, with the {@link SavedProperty}
@@ -34,4 +39,14 @@ public interface IBlockStateStorage {
      * {@link BlockStates#setState}.
      */
     boolean setState(World world, int x, int y, int z, BlockState state, int flags);
+
+    /**
+     * Returns the {@code BlockState} of each block of {@code section}, by index {@code y << 8 | z << 4 | x}, or null
+     * when the storage doesn't support palette queries. Don't write into the array, because it can be the storage's
+     * live data.
+     */
+    @Nullable
+    default PalettizedArray<BlockState> getSectionStates(ExtendedBlockStorage section) {
+        return null;
+    }
 }

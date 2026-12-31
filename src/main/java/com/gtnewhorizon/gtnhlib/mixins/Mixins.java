@@ -29,6 +29,7 @@ public enum Mixins implements IMixins {
             "models.MixinFileResourcePack",
             "models.MixinFolderResourcePack",
             "models.MixinRenderBlocks",
+            "models.MixinRenderFallingBlock",
             "models.MixinTextureAtlasSprite",
             "models.MixinTextureMap",
             "models.SRRMAccessor").setPhase(Phase.EARLY).setApplyIf(() -> true)),
@@ -73,6 +74,9 @@ public enum Mixins implements IMixins {
                     .setPhase(Phase.LATE).addCommonMixins("MixinEnhancedInfusionRecipe")
                     .addRequiredMod(TargetMods.THAUMCRAFT)),
     CONFIG_ORDER(Side.CLIENT, "fml.MixinGuiConfig"),
+    CONFIG_SIDEBAR(new MixinBuilder("Sidebar layout for the config screens of all mods")
+            .addClientMixins("fml.MixinGuiConfigSidebar", "fml.MixinGuiConfigEntries", "fml.AccessorCategoryEntry")
+            .setPhase(Phase.EARLY).setApplyIf(() -> GTNHLibConfig.enableConfigSidebar)),
     WORLD_DELETION_EVENT(Side.CLIENT, "MixinGuiSelectWorld"),
     WORLD_LOAD_WARNING(new MixinBuilder("Accessors for the world conversion warning screen system")
             .addCommonMixins("AccessorGuiNotification", "AccessorStartupQuery").setPhase(Phase.EARLY)),

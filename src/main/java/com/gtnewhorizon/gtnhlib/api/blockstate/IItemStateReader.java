@@ -21,7 +21,7 @@ public interface IItemStateReader {
      * Returns {@code state} with the values of the item. A renderer can call this each frame and on another thread, so
      * an implementation must be fast and thread safe.
      *
-     * @param state the state from the item's damage, with the default saved and contextual values
+     * @param state the state that {@link BlockStates#getContextualState(ItemStack)} starts from
      */
     ContextualState read(ItemStack stack, ContextualState state);
 }

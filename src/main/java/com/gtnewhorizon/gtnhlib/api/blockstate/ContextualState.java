@@ -23,14 +23,38 @@ import java.util.StringJoiner;
  */
 public final class ContextualState {
 
+    private static final String CONTEXTUAL_START = "+[";
+
     private final BlockState state;
     // index i has the value of the definition's `ContextualProperty` i
     private final Object[] contextualValues;
 
-    // states share the array, so callers don't write into it
+    // the state keeps the array, so callers don't write into it
     ContextualState(BlockState state, Object[] contextualValues) {
         this.state = state;
         this.contextualValues = contextualValues;
+    }
+
+    /**
+     * Returns the {@code ContextualState} whose {@link #toString} is {@code stateText}. A saved text becomes invalid
+     * when a mod removes the block or changes the block's properties.
+     *
+     * @throws IllegalArgumentException if {@code stateText} is invalid, or the block has an unlisted property without a
+     *                                  {@code valueParser}
+     */
+    public static ContextualState fromString(String stateText) {
+        int valuesStart = stateText.indexOf(CONTEXTUAL_START);
+        boolean hasValues = valuesStart >= 0 && stateText.endsWith("]");
+        BlockState state = BlockState.fromString(hasValues ? stateText.substring(0, valuesStart) : stateText);
+        String entries = hasValues
+                ? stateText.substring(valuesStart + CONTEXTUAL_START.length(), stateText.length() - 1)
+                : "";
+
+        ContextualState parsed = new ContextualState(
+                state,
+                StateText.parseValues(state.getDefinition().getContextualProperties(), entries));
+        StateText.checkText(stateText, parsed);
+        return parsed;
     }
 
     public BlockState getState() {
@@ -53,13 +77,18 @@ public final class ContextualState {
     }
 
     /**
-     * Returns this {@code ContextualState} with {@code value} for {@code property}.
+     * Returns this {@code ContextualState} with {@code value} for {@code property}. When {@code property} is stored,
+     * each {@link IContextualReader#ofState} reader computes its value again. To set such a value, set it last.
      *
      * @throws IllegalArgumentException for a property the block doesn't have, or a value the property doesn't have
+     * @throws IllegalStateException    for a value that {@link IContextualReader#read} rejects
      */
     public <T> ContextualState with(BlockProperty<T> property, T value) {
         if (property instanceof StateProperty) {
-            return new ContextualState(state.with((StateProperty<T>) property, value), contextualValues);
+            BlockState changedState = state.with((StateProperty<T>) property, value);
+            return new ContextualState(
+                    changedState,
+                    state.getDefinition().updateContextualValues(contextualValues, changedState));
         }
         state.checkProperty(property);
         if (!property.hasValue(value)) {
@@ -91,11 +120,17 @@ public final class ContextualState {
     }
 
     /**
-     * Returns the {@code BlockState} and the contextual values:
+     * Returns the text of the {@link BlockState}, and then the contextual properties in {@code +[...]}. The stored
+     * properties are in {@code [...]}:
      *
      * <pre>
-     *     mymod:fence@0+[north=true,east=false]
+     *     mymod:gate@6[facing=north,open=true]                           stored only
+     *     mymod:fence@0+[north=true,east=false]                          contextual only
+     *     mymod:stairs@2[half=bottom,facing=south]+[shape=inner_left]    both
+     *     mymod:sign@0+[text=one\, two]                                  a comma in a value
      * </pre>
+     *
+     * A comma or a backslash in a value has a backslash before it.
      */
     @Override
     public String toString() {
@@ -103,10 +138,14 @@ public final class ContextualState {
         if (properties.isEmpty()) {
             return state.toString();
         }
-        StringJoiner values = new StringJoiner(",", "+[", "]");
+        StringJoiner values = new StringJoiner(",", CONTEXTUAL_START, "]");
         for (ContextualProperty<?> property : properties) {
-            values.add(property.getName() + "=" + getValueName(property));
+            values.add(formatEntry(property));
         }
         return state.toString() + values;
+    }
+
+    private <T> String formatEntry(BlockProperty<T> property) {
+        return StateText.formatEntry(property, get(property));
     }
 }

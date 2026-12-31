@@ -2,16 +2,24 @@ package com.gtnewhorizon.gtnhlib.api.blockstate;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
 
+import net.minecraft.block.BlockStoneSlab;
+
 import org.junit.jupiter.api.Test;
 
-/** Checks how properties convert values to metadata bits, saved indexes, and names, and which values they reject. */
+import com.gtnewhorizon.gtnhlib.api.blockstate.VanillaProperties.SlabType;
+
+/**
+ * Checks how properties convert values to metadata bits, saved indexes, names, and text, and which values they reject.
+ */
 class PropertyDefinitionTest {
 
     @Test
@@ -111,6 +119,11 @@ class PropertyDefinitionTest {
         assertThrows(IllegalArgumentException.class, () -> define(running, overlapping));
         SavedProperty<Boolean> sameName = SavedProperty.ofBoolean("running", false);
         assertThrows(IllegalArgumentException.class, () -> define(running, sameName));
+        PropertyDefinition.Builder builder = new PropertyDefinition.Builder("test:block");
+        builder.add(running);
+        assertTrue(builder.isConflicting(overlapping));
+        assertTrue(builder.isConflicting(sameName));
+        assertFalse(builder.isConflicting(MetaProperty.ofInteger("level", 0, 1, 0b1000)));
         final int HALF_BITS_VALUES = 1 << 8;
         SavedProperty<Integer> low = SavedProperty.ofInteger("low", 1, HALF_BITS_VALUES, 1);
         SavedProperty<Integer> high = SavedProperty.ofInteger("high", 1, HALF_BITS_VALUES, 1);
@@ -121,13 +134,31 @@ class PropertyDefinitionTest {
 
     @Test
     void contextualReaderReturnsAValueOfTheProperty() {
+        final int DEFAULT_LEVEL = 7;
+        final int WORLD_LEVEL = 12;
+        final int OUTDATED_LEVEL = 3;
         ContextualProperty<Integer> level = ContextualProperty
-                .ofInteger("level", 3, 12, 7, (access, x, y, z, state) -> x);
+                .ofInteger("level", 3, 12, DEFAULT_LEVEL, (access, x, y, z, state) -> x);
+        ContextualProperty<Integer> stateLevel = ContextualProperty
+                .ofInteger("state_level", 3, 12, DEFAULT_LEVEL, IContextualReader.ofState(BlockState::getMetadata));
+        MetaProperty<Integer> metadata = MetaProperty.ofInteger("metadata", 0, 15, 0b1111);
+        PropertyDefinition definition = define(metadata, level, stateLevel);
         for (int value : level.getValues()) {
             assertEquals(value, level.read(null, value, 0, 0, null));
+            BlockState state = BlockState.createRegisteredState(null, value, definition, definition.getSavedDefaults());
+            assertArrayEquals(new Object[] { DEFAULT_LEVEL, value }, definition.readContextualValues(state));
+            // with() needs a registered block to change the metadata. Start from an outdated value
+            Object[] outdatedValues = { WORLD_LEVEL, OUTDATED_LEVEL };
+            ContextualState changed = new ContextualState(state, outdatedValues).with(metadata, value);
+            assertEquals(WORLD_LEVEL, changed.get(level));
+            assertEquals(value, changed.get(stateLevel));
         }
         assertThrows(IllegalStateException.class, () -> level.read(null, 2, 0, 0, null));
         assertThrows(IllegalStateException.class, () -> level.read(null, 13, 0, 0, null));
+
+        assertSlabType(SlabType.BOTTOM, false, 0);
+        assertSlabType(SlabType.TOP, false, 0b1000);
+        assertSlabType(SlabType.DOUBLE, true, 0);
     }
 
     @Test
@@ -136,6 +167,39 @@ class PropertyDefinitionTest {
                 .ofUnlisted("plant", name -> name, "none", (access, x, y, z, state) -> x == 0 ? null : "fern" + x);
         assertEquals("fern1", plant.read(null, 1, 0, 0, null));
         assertThrows(IllegalStateException.class, () -> plant.read(null, 0, 0, 0, null));
+    }
+
+    @Test
+    void textOfValuesParsesToTheSameValues() {
+        final int MAX_LENGTH = 12;
+        SavedProperty<Facing> facing = SavedProperty.ofEnum("facing", Facing.NORTH);
+        ContextualProperty<String> text = ContextualProperty
+                .ofUnlisted("text", name -> name, name -> name, "", (access, x, y, z, state) -> "");
+        ContextualProperty<Integer> item = ContextualProperty
+                .ofUnlisted("item", String::valueOf, Integer::valueOf, 0, (access, x, y, z, state) -> x);
+        ContextualProperty<Integer> unparsed = ContextualProperty
+                .ofUnlisted("item", String::valueOf, 0, (access, x, y, z, state) -> x);
+        String characters = "a=,\\[]+@\n";
+        String[] boundaries = { "", ",", "\\", "a\\", ",item=5", "\\,item=5" };
+        Random random = new Random(1);
+        for (int trial = 0; trial < 1000; trial++) {
+            StringBuilder randomText = new StringBuilder();
+            for (int i = random.nextInt(MAX_LENGTH); i > 0; i--) {
+                randomText.append(characters.charAt(random.nextInt(characters.length())));
+            }
+            Object[] values = { Facing.values()[trial % Facing.values().length],
+                    trial < boundaries.length ? boundaries[trial] : randomText.toString(), random.nextInt() };
+            String entries = String.join(
+                    ",",
+                    StateText.formatEntry(facing, (Facing) values[0]),
+                    StateText.formatEntry(text, (String) values[1]),
+                    StateText.formatEntry(item, (Integer) values[2]));
+            assertArrayEquals(values, StateText.parseValues(Arrays.asList(facing, text, item), entries));
+        }
+        assertThrows(IllegalArgumentException.class, () -> StateText.parseValues(Arrays.asList(facing), "facing=up"));
+        assertThrows(IllegalArgumentException.class, () -> StateText.parseValues(Arrays.asList(facing), "item=5"));
+        assertThrows(IllegalArgumentException.class, () -> StateText.parseValues(Arrays.asList(item), "item=five"));
+        assertThrows(IllegalArgumentException.class, () -> StateText.parseValues(Arrays.asList(unparsed), "item=5"));
     }
 
     @Test
@@ -152,13 +216,23 @@ class PropertyDefinitionTest {
             builder.addItemReader((stack, state) -> state.with(copy, state.get(level)));
             PropertyDefinition definition = builder.build();
             BlockState state = BlockState.createRegisteredState(null, 0, definition, definition.getSavedDefaults());
-            ContextualState defaults = new ContextualState(state, definition.getContextualDefaults());
+            ContextualState defaults = new ContextualState(state, definition.readContextualValues(state));
 
             assertEquals(value, definition.readItemState(null, defaults).get(copy));
             assertEquals(DEFAULT_LEVEL, defaults.get(level));
             assertThrows(IllegalArgumentException.class, () -> defaults.with(level, 2));
             assertThrows(IllegalArgumentException.class, () -> defaults.with(level, 13));
         }
+    }
+
+    private static void assertSlabType(SlabType expected, boolean isDoubleSlab, int metadata) {
+        PropertyDefinition definition = define(VanillaProperties.SLAB_TYPE);
+        BlockState slab = BlockState.createRegisteredState(
+                new BlockStoneSlab(isDoubleSlab),
+                metadata,
+                definition,
+                definition.getSavedDefaults());
+        assertArrayEquals(new Object[] { expected }, definition.readContextualValues(slab));
     }
 
     private static PropertyDefinition define(BlockProperty<?>... properties) {

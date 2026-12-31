@@ -2,12 +2,14 @@ package com.gtnewhorizon.gtnhlib.api.blockstate;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
@@ -18,12 +20,14 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
 import org.jetbrains.annotations.ApiStatus;
 
 import com.github.bsideup.jabel.Desugar;
 import com.gtnewhorizon.gtnhlib.GTNHLib;
 import com.gtnewhorizon.gtnhlib.blockstate.mixin.BlockStateHolder;
+import com.gtnewhorizon.gtnhlib.datastructs.palette.PalettizedArray;
 
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.LoaderState;
@@ -49,6 +53,7 @@ public final class BlockStates {
     // guards the collections below, and writes to `storage`
     private static final Object LOCK = new Object();
     private static final Map<Block, List<ExternalDefiner>> EXTERNAL_DEFINITIONS = new HashMap<>();
+    private static final Map<Class<?>, List<ExternalDefiner>> CLASS_DEFINITIONS = new HashMap<>();
     // a definer that reads the definition or a BlockState of its own block finds the block here
     private static final Set<Block> BLOCKS_IN_DEFINITION = new HashSet<>();
     // by block ID and metadata, for a block ID without a registered block
@@ -129,6 +134,12 @@ public final class BlockStates {
         return isWorldState ? stored : null;
     }
 
+    @Nullable
+    static PalettizedArray<BlockState> findSectionStates(ExtendedBlockStorage section) {
+        IBlockStateStorage registered = storage;
+        return registered != null ? registered.getSectionStates(section) : null;
+    }
+
     /**
      * Returns the {@code BlockState} at a position with a value for each {@link ContextualProperty} of the block.
      *
@@ -148,8 +159,10 @@ public final class BlockStates {
      * </pre>
      *
      * The metadata is {@link Item#getMetadata} of the item's damage, and each {@link SavedProperty} and
-     * {@link ContextualProperty} has the default value. An {@link IItemStateReader} of the block can change the values.
-     * An item without a block has the state {@link #AIR}.
+     * {@link ContextualProperty} has the default value, or the value of an {@link IContextualReader#ofState} reader. An
+     * {@link IItemStateReader} of the block can change the values. An item without a block has the state {@link #AIR}.
+     *
+     * @throws IllegalStateException for a value that {@link IContextualReader#read} rejects
      */
     public static ContextualState getContextualState(ItemStack stack) {
         Item item = stack.getItem();
@@ -159,11 +172,13 @@ public final class BlockStates {
     }
 
     /**
-     * Returns {@code state} with the default value of each {@link ContextualProperty}. Use this for a block without a
-     * position.
+     * Returns {@code state} with a value for each {@link ContextualProperty}. The value is the default, or the value of
+     * an {@link IContextualReader#ofState} reader. Use this for a block without a position.
+     *
+     * @throws IllegalStateException for a value that {@link IContextualReader#read} rejects
      */
     public static ContextualState getContextualState(BlockState state) {
-        return new ContextualState(state, state.getDefinition().getContextualDefaults());
+        return new ContextualState(state, state.getDefinition().readContextualValues(state));
     }
 
     /**
@@ -215,27 +230,73 @@ public final class BlockStates {
     /**
      * Adds properties to a block of another mod. Call this in a mod's preInit, before code reads a {@code BlockState}
      * of the block. Several mods can add properties to one block. The properties of
-     * {@link IBlockWithProperties#defineProperties} come first, then the properties of each mod, by mod ID.
+     * {@link IBlockWithProperties#defineProperties} come first, then the properties of each mod, by mod ID, and then
+     * {@link VanillaProperties}. To add properties to each block of a class, call
+     * {@link #defineProperties(Class, Consumer)}.
      *
      * @throws IllegalStateException if code has read the block's definition already, or the call isn't in a mod's
      *                               preInit
      */
     public static void defineProperties(Block block, Consumer<PropertyDefinition.Builder> definer) {
+        ExternalDefiner external = createExternalDefiner(
+                "block " + Block.blockRegistry.getNameForObject(block),
+                (definedBlock, properties) -> definer.accept(properties));
+        synchronized (LOCK) {
+            checkUndefined(block);
+            EXTERNAL_DEFINITIONS.computeIfAbsent(block, key -> new ArrayList<>()).add(external);
+        }
+    }
+
+    /**
+     * Adds properties to each block that is an instance of {@code blockClass}. The block can be from another mod, and
+     * can be registered after this call:
+     *
+     * <pre>
+     * BlockStates.defineProperties(BlockStairs.class, properties -&gt; properties.add(FACING, HALF));
+     * </pre>
+     *
+     * Call this in a mod's preInit, before code reads a {@code BlockState} of such a block. The properties of each mod
+     * are in this order: the properties of the block, of the block's class, and of each superclass.
+     *
+     * @throws IllegalStateException if code has read the definition of such a block already, or the call isn't in a
+     *                               mod's preInit
+     */
+    public static void defineProperties(Class<? extends Block> blockClass,
+            Consumer<PropertyDefinition.Builder> definer) {
+        defineProperties(blockClass, (block, properties) -> definer.accept(properties));
+    }
+
+    /** Adds properties that depend on the block. {@code definer} runs once for each block of {@code blockClass}. */
+    static void defineProperties(Class<? extends Block> blockClass,
+            BiConsumer<Block, PropertyDefinition.Builder> definer) {
+        ExternalDefiner external = createExternalDefiner(blockClass.getName(), definer);
+        synchronized (LOCK) {
+            for (Object block : Block.blockRegistry) {
+                if (blockClass.isInstance(block)) {
+                    checkUndefined((Block) block);
+                }
+            }
+            CLASS_DEFINITIONS.computeIfAbsent(blockClass, key -> new ArrayList<>()).add(external);
+        }
+    }
+
+    private static ExternalDefiner createExternalDefiner(String target,
+            BiConsumer<Block, PropertyDefinition.Builder> definer) {
         ModContainer mod = Loader.instance().activeModContainer();
         if (mod == null || !isPreInit()) {
             throw new IllegalStateException(
-                    "Properties of block " + Block.blockRegistry.getNameForObject(block)
+                    "Properties of " + target
                             + " defined outside preInit (expected BlockStates.defineProperties() in a mod's preInit)");
         }
-        synchronized (LOCK) {
-            if (((BlockStateHolder) block).gtnhlib$getStateCache() != null) {
-                throw new IllegalStateException(
-                        "Block " + Block.blockRegistry.getNameForObject(block)
-                                + " has a definition already (expected BlockStates.defineProperties() before code reads"
-                                + " the block's definition or states)");
-            }
-            EXTERNAL_DEFINITIONS.computeIfAbsent(block, key -> new ArrayList<>())
-                    .add(new ExternalDefiner(mod.getModId(), definer));
+        return new ExternalDefiner(mod.getModId(), definer);
+    }
+
+    private static void checkUndefined(Block block) {
+        if (((BlockStateHolder) block).gtnhlib$getStateCache() != null) {
+            throw new IllegalStateException(
+                    "Block " + Block.blockRegistry.getNameForObject(block)
+                            + " has a definition already (expected BlockStates.defineProperties() before code reads"
+                            + " the block's definition or states)");
         }
     }
 
@@ -462,19 +523,25 @@ public final class BlockStates {
 
     // callers hold LOCK
     private static PropertyDefinition buildDefinition(Block block) {
-        PropertyDefinition.Builder builder = new PropertyDefinition.Builder(
-                String.valueOf(Block.blockRegistry.getNameForObject(block)));
+        String blockName = String.valueOf(Block.blockRegistry.getNameForObject(block));
+        PropertyDefinition.Builder builder = new PropertyDefinition.Builder(blockName);
         if (block instanceof IBlockWithProperties definingBlock) {
             definingBlock.defineProperties(builder);
         }
-        List<ExternalDefiner> definers = EXTERNAL_DEFINITIONS.get(block);
-        if (definers != null) {
-            // packets need the same order of saved properties on the client and the server
-            definers.sort(Comparator.comparing(ExternalDefiner::modId));
-            for (ExternalDefiner external : definers) {
-                external.definer().accept(builder);
-            }
+        List<ExternalDefiner> definers = new ArrayList<>(
+                EXTERNAL_DEFINITIONS.getOrDefault(block, Collections.emptyList()));
+        for (Class<?> blockClass = block.getClass(); blockClass != null; blockClass = blockClass.getSuperclass()) {
+            definers.addAll(CLASS_DEFINITIONS.getOrDefault(blockClass, Collections.emptyList()));
         }
+        // packets need the same order of saved properties on the client and the server. `VanillaProperties` skips the
+        // properties that clash with a mod's, so GTNHLib is last
+        definers.sort(
+                Comparator.comparing((ExternalDefiner external) -> external.modId().equals(GTNHLib.MODID))
+                        .thenComparing(ExternalDefiner::modId));
+        for (ExternalDefiner external : definers) {
+            external.definer().accept(block, builder);
+        }
+        OldPropertyRedirect.addOldProperties(block, blockName, builder);
         return builder.build();
     }
 
@@ -502,5 +569,5 @@ public final class BlockStates {
     }
 
     @Desugar
-    private record ExternalDefiner(String modId, Consumer<PropertyDefinition.Builder> definer) {}
+    private record ExternalDefiner(String modId, BiConsumer<Block, PropertyDefinition.Builder> definer) {}
 }
