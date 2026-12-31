@@ -177,7 +177,7 @@ public final class ItemStackNBT {
     /**
      * Sets the display name for this stack, if the parameter is null or empty it resets the display name of this stack.
      */
-    public ItemStackNBT setDisplayName(String name) {
+    public ItemStackNBT setDisplayName(@Nullable String name) {
         if (StringUtils.isBlank(name)) {
             stack.func_135074_t();
         } else {
