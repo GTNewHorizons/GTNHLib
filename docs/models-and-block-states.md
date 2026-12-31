@@ -109,6 +109,15 @@ public class BlockMachine extends Block implements IBlockWithProperties {
 - The code of a `ContextualProperty` can run on another thread. It must only read the world. When the value changes and
   the block does not, call `world.markBlockForUpdate(x, y, z)` to draw it again.
 
+### Choose the look of the item
+
+The item has no position in the world, so it uses the default value of each `ContextualProperty` and `SavedProperty`. To
+show something else in the inventory, add this in `defineProperties`:
+
+```java
+properties.addItemReader((stack, state) -> state.with(FACING, ForgeDirection.EAST));
+```
+
 ## Read and change a property
 
 ```java
