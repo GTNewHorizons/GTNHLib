@@ -90,6 +90,10 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
     @Override
     public boolean renderWorldBlock(IBlockAccess world, int x, int y, int z, Block block, int modelId,
             RenderBlocks renderer) {
+        // The registered instance is shared, but blocks can be meshed off-thread
+        final ModelISBRH local = INSTANCE.get();
+        if (local != this) return local.renderWorldBlock(world, x, y, z, block, modelId, renderer);
+
         // Setup for rendering
         final Tessellator tesselator = TessellatorManager.get();
         final IBlockAccess wrappedContext = (world.getBlock(x, y, z) == block) ? world
