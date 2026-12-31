@@ -70,7 +70,7 @@ import org.jetbrains.annotations.Nullable;
 /// - Setter methods automatically create the underlying [NBTTagCompound] if it does not exist.
 /// - [#removeTag(ItemStack, String)] and its instance counterpart will automatically remove the entire compound
 ///   from the stack if it becomes empty, preventing unnecessary NBT data.
-@SuppressWarnings({"unused", "UnstableApiUsage"})
+@SuppressWarnings({"unused", "UnstableApiUsage", "UnusedReturnValue"})
 @NotNullByDefault
 public final class ItemStackNBT {
 // spotless:on
@@ -354,9 +354,8 @@ public final class ItemStackNBT {
      * Inverts the boolean associated with the key and returns the new value
      */
     public boolean invertBoolean(String key) {
-        ensureInitialized();
-        final boolean b = !stack.getTagCompound().getBoolean(key);
-        stack.getTagCompound().setBoolean(key, b);
+        final boolean b = getBoolean(key);
+        setBoolean(key, b);
         return b;
     }
 
@@ -451,7 +450,7 @@ public final class ItemStackNBT {
     /**
      * Sets the display name for this stack, if the parameter is null or empty it resets the display name of this stack.
      */
-    public static void setDisplayName(ItemStack stack, String name) {
+    public static void setDisplayName(ItemStack stack, @Nullable String name) {
         if (StringUtils.isBlank(name)) {
             stack.func_135074_t();
         } else {
@@ -642,9 +641,12 @@ public final class ItemStackNBT {
     ///
     /// @throws IllegalStateException if any of the enchantments on the item are ill-formed.
     public static void enchant(ItemStack stack, short enchantmentId, short level) {
-        ensureInitialized(stack);
-        var enchantmentList = ItemStackNBT.getTagList(stack, "ench", NBT.TAG_COMPOUND);
-        if (enchantmentList == null) {
+        NBTTagList enchantmentList;
+        if (ItemStackNBT.hasKey(stack, "ench")) {
+            enchantmentList = ItemStackNBT.getTagList(stack, "ench", NBT.TAG_COMPOUND);
+
+            if (enchantmentList == null) throw new IllegalStateException("Ill-formed `ench` tag on item!");
+        } else {
             enchantmentList = new NBTTagList();
             ItemStackNBT.setTagList(stack, "ench", enchantmentList);
         }
