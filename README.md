@@ -7,6 +7,8 @@ GTNHLib
 
 Shared code library for GTNH mods.
 
+**[Read the documentation](docs/README.md)** to learn how to use it.
+
 ## Features
 
 ### Config
