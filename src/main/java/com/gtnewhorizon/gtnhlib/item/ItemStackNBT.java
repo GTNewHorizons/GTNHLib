@@ -354,7 +354,7 @@ public final class ItemStackNBT {
      * Inverts the boolean associated with the key and returns the new value
      */
     public boolean invertBoolean(String key) {
-        final boolean b = getBoolean(key);
+        final boolean b = !getBoolean(key);
         setBoolean(key, b);
         return b;
     }
