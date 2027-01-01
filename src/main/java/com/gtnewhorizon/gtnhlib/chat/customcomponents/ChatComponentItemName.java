@@ -29,15 +29,24 @@ public class ChatComponentItemName extends AbstractChatComponentBuffer<ChatCompo
         return new ChatComponentItemName(stack == null ? null : stack.copy());
     }
 
-    @Override
-    public String getUnformattedTextForChat() {
-        if (stack == null) return "";
+    /** Returns false for items that fail for an unknown damage value. Their tooltip fails too. */
+    public boolean hasDisplayName() {
+        return getDisplayName() != null;
+    }
+
+    private String getDisplayName() {
         try {
             return stack.getDisplayName();
         } catch (Exception e) {
-            // Some items fail for an unknown damage value
-            return String.valueOf(Item.itemRegistry.getNameForObject(stack.getItem()));
+            return null;
         }
+    }
+
+    @Override
+    public String getUnformattedTextForChat() {
+        if (stack == null) return "";
+        String name = getDisplayName();
+        return name != null ? name : String.valueOf(Item.itemRegistry.getNameForObject(stack.getItem()));
     }
 
     @Override
