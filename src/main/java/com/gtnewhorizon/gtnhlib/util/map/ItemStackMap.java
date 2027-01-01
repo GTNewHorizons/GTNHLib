@@ -409,8 +409,10 @@ public final class ItemStackMap<T> extends AbstractMap<ItemStack, T> {
         }
 
         public T get(ItemStack key) {
-            if (wildcard != null) return wildcard;
-
+            if (metaMap != null) {
+                final T ret = metaMap.get(new StackMetaKey(key));
+                if (ret != null) return ret;
+            }
             if (damageMap != null) {
                 final T ret = damageMap.get(actualDamage(key));
                 if (ret != null) return ret;
@@ -419,9 +421,8 @@ public final class ItemStackMap<T> extends AbstractMap<ItemStack, T> {
                 final T ret = tagMap.get(key.stackTagCompound);
                 if (ret != null) return ret;
             }
-            if (metaMap != null) return metaMap.get(new StackMetaKey(key));
 
-            return null;
+            return wildcard;
         }
 
         public T put(ItemStack key, T value) {
