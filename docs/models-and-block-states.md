@@ -77,6 +77,10 @@ public class BlockMachine extends Block implements IBlockWithProperties {
             false,
             (access, x, y, z, state) -> access.getTileEntity(x, y, z) instanceof TileMachine tile && tile.isRunning());
 
+    public BlockMachine() {
+        super(Material.rock);
+    }
+
     @Override
     public void defineProperties(PropertyDefinition.Builder properties) {
         properties.add(FACING, RUNNING);

@@ -32,8 +32,8 @@ repositories {
 public class MyMod {}
 ```
 
-The number is the oldest version your mod works with. If a player has an older one, Forge tells them at startup.
-Without this line, the game crashes later with an error that is harder to understand.
+The number is the oldest version your mod works with. Forge checks it at startup. Without this line, a missing or
+outdated GTNHLib can cause a failure later, when your mod uses it.
 
 ## 3. Tell your players what to install
 

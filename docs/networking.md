@@ -37,7 +37,7 @@ public class PacketSetSpeed implements IPacket {
 This one goes from the client to the server. For the other direction, write `executeClient` and mark it
 `@SideOnly(Side.CLIENT)`.
 
-This code runs on the main game thread, so you can safely use the world.
+`executeServer` and `executeClient` run on the main game thread, so you can safely use the world there.
 
 **2. Create the channel** and list your packets, in `preInit` or `init`:
 
