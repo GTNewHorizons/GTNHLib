@@ -311,7 +311,7 @@ public class ConfigFieldParser {
         public void load(@Nullable Object instance, @Nullable String defValueString, Field field, Configuration config,
                 String category, String name, String comment, String langKey) {
             final var range = Optional.ofNullable(field.getAnnotation(Config.RangeFloat.class));
-            final var min = range.map(Config.RangeFloat::min).orElse(Float.MIN_VALUE);
+            final var min = range.map(Config.RangeFloat::min).orElse(-Float.MAX_VALUE);
             final var max = range.map(Config.RangeFloat::max).orElse(Float.MAX_VALUE);
             final var defaultValue = fromStringOrDefault(instance, defValueString, field);
             field.setFloat(instance, config.getFloat(name, category, defaultValue, min, max, comment, langKey));
@@ -364,7 +364,7 @@ public class ConfigFieldParser {
         public void load(@Nullable Object instance, @Nullable String defValueString, Field field, Configuration config,
                 String category, String name, String comment, String langKey) {
             final var range = Optional.ofNullable(field.getAnnotation(Config.RangeDouble.class));
-            final var min = range.map(Config.RangeDouble::min).orElse(Double.MIN_VALUE);
+            final var min = range.map(Config.RangeDouble::min).orElse(-Double.MAX_VALUE);
             final var max = range.map(Config.RangeDouble::max).orElse(Double.MAX_VALUE);
             final var defaultValue = fromStringOrDefault(instance, defValueString, field);
 

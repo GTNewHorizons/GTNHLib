@@ -3,14 +3,11 @@ package com.gtnewhorizon.gtnhlib.client.model.state;
 import static com.gtnewhorizon.gtnhlib.client.model.unbaked.MissingModel.MISSING_MODEL;
 import static com.gtnewhorizon.gtnhlib.core.GTNHLibCore.MODEL_LOGGER;
 
-import java.util.Map;
-import java.util.Objects;
-
 import org.jetbrains.annotations.NotNull;
 
 import com.google.gson.JsonParseException;
 import com.gtnewhorizon.gtnhlib.GTNHLibConfig;
-import com.gtnewhorizon.gtnhlib.blockstate.core.BlockState;
+import com.gtnewhorizon.gtnhlib.api.blockstate.ContextualState;
 import com.gtnewhorizon.gtnhlib.client.model.JSONVariant;
 import com.gtnewhorizon.gtnhlib.client.model.Weighted;
 import com.gtnewhorizon.gtnhlib.client.model.unbaked.MonopartDough;
@@ -31,14 +28,12 @@ public class MonopartState implements StateModelMap {
     }
 
     @Override
-    public @NotNull UnbakedModel selectModel(BlockState state) {
-        Map<String, String> properties = state.toMap();
-
+    public @NotNull UnbakedModel selectModel(ContextualState state) {
         final var iter = Object2ObjectMaps.fastIterator(variants);
         while (iter.hasNext()) {
             final var e = iter.next();
             final var match = e.getKey();
-            if (match.matches(properties)) {
+            if (match.matches(state)) {
                 if (GTNHLibConfig.enableModelDebugLogs) {
                     MODEL_LOGGER.info("selectModel: state={} matched variant '{}'", state, match.getVariantName());
                 }
@@ -84,13 +79,13 @@ public class MonopartState implements StateModelMap {
             }
         }
 
-        boolean matches(Map<String, String> properties) {
+        boolean matches(ContextualState state) {
             if (matchAll) return true;
 
             final var iter = Object2ObjectMaps.fastIterator(states);
             while (iter.hasNext()) {
                 final var e = iter.next();
-                if (!Objects.equals(properties.get(e.getKey()), e.getValue())) return false;
+                if (!e.getValue().equals(PropertyValues.findValueName(state, e.getKey()))) return false;
             }
 
             return true;

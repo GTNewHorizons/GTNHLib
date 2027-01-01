@@ -3,6 +3,8 @@ package com.gtnewhorizon.gtnhlib.api.blockstate;
 import java.util.List;
 import java.util.function.Function;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.world.IBlockAccess;
 
 import com.google.common.collect.ImmutableList;
@@ -18,7 +20,8 @@ import com.google.common.collect.ImmutableList;
  * </pre>
  *
  * {@code NORTH} is true for a fence with another fence to the north. The argument before the reader is the default
- * value. An item has the default value, because the block of an item doesn't have a position.
+ * value. An item has the default value, because the block of an item doesn't have a position. If the value depends only
+ * on the {@link BlockState}, use {@link IContextualReader#ofState}. The reader then computes the value for an item too.
  *
  * <p>
  * A {@code ContextualProperty} can't be set, so {@link BlockStates#setValue} and {@link BlockState#with} don't accept
@@ -37,19 +40,24 @@ public final class ContextualProperty<T> extends BlockProperty<T> {
 
     private final T defaultValue;
     private final IContextualReader<T> reader;
+    // null for a property that lists its values, or that `ContextualState.fromString()` can't read
+    @Nullable
+    private final Function<String, T> unlistedParser;
 
     private ContextualProperty(String name, List<T> values, Function<T, String> valueNamer, T defaultValue,
             IContextualReader<T> reader) {
         super(name, values, valueNamer);
         this.defaultValue = checkDefault(defaultValue);
         this.reader = reader;
+        this.unlistedParser = null;
     }
 
-    private ContextualProperty(String name, Function<T, String> unlistedNamer, T defaultValue,
-            IContextualReader<T> reader) {
+    private ContextualProperty(String name, Function<T, String> unlistedNamer,
+            @Nullable Function<String, T> unlistedParser, T defaultValue, IContextualReader<T> reader) {
         super(name, unlistedNamer);
         this.defaultValue = checkDefault(defaultValue);
         this.reader = reader;
+        this.unlistedParser = unlistedParser;
     }
 
     private T checkDefault(T value) {
@@ -90,11 +98,39 @@ public final class ContextualProperty<T> extends BlockProperty<T> {
      */
     public static <T> ContextualProperty<T> ofUnlisted(String name, Function<T, String> valueNamer, T defaultValue,
             IContextualReader<T> reader) {
-        return new ContextualProperty<>(name, valueNamer, defaultValue, reader);
+        return new ContextualProperty<>(name, valueNamer, null, defaultValue, reader);
+    }
+
+    /**
+     * Returns a property that accepts any value of its type, and that {@link ContextualState#fromString} can read.
+     * {@code valueParser} is the inverse of {@code valueNamer}, and throws an {@link IllegalArgumentException} for a
+     * text that isn't the name of a value:
+     *
+     * <pre>
+     * ContextualProperty.ofUnlisted("item", String::valueOf, Integer::valueOf, 0, reader);
+     * </pre>
+     *
+     * @throws IllegalArgumentException for an argument that {@link ContextualProperty} rejects
+     */
+    public static <T> ContextualProperty<T> ofUnlisted(String name, Function<T, String> valueNamer,
+            Function<String, T> valueParser, T defaultValue, IContextualReader<T> reader) {
+        return new ContextualProperty<>(name, valueNamer, valueParser, defaultValue, reader);
     }
 
     public T getDefaultValue() {
         return defaultValue;
+    }
+
+    /**
+     * Returns the value whose {@link #getValueName} is {@code valueName}, or null. An unlisted property without a
+     * {@code valueParser} returns null for each name.
+     *
+     * @throws IllegalArgumentException if the {@code valueParser} rejects {@code valueName}
+     */
+    @Override
+    @Nullable
+    public T findValue(String valueName) {
+        return unlistedParser != null ? unlistedParser.apply(valueName) : super.findValue(valueName);
     }
 
     /** @throws IllegalStateException if the reader returns null or a value that the property doesn't list */
@@ -113,5 +149,14 @@ public final class ContextualProperty<T> extends BlockProperty<T> {
                             + ")");
         }
         return value;
+    }
+
+    /** @throws IllegalStateException if the reader returns null or a value that the property doesn't list */
+    T readWithoutPosition(BlockState state) {
+        return isReadFromState() ? read(null, 0, 0, 0, state) : defaultValue;
+    }
+
+    boolean isReadFromState() {
+        return reader instanceof StateReader;
     }
 }

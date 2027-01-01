@@ -118,6 +118,9 @@ description.villager.profession.rftools.rftoolsvillager=RFTools Engineer
 description.villager.profession.forbidden.heretic=Heretic
 description.villager.profession.agricraft.villager=Agricraft Farmer
 
+# Config Screen
+gtnhlib.config.general=General
+
 # Number Formatting Config
 gtnhlib.config.number_formatting.numberFormatLocale=Number Format Locale
 gtnhlib.config.number_formatting.numberFormatLocale.tooltip=Select the locale used for number formatting. System Default uses the system language format.

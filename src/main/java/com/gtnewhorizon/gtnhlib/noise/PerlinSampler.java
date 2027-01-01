@@ -56,10 +56,12 @@ public class PerlinSampler implements NoiseSampler {
         // generate the pseudo-random permutation table.
         while (--i > 0) {
             k = p_imp[i];
-            j = (int) (rand.nextLong() & DEFAULT_SAMPLE_SIZE);
+            j = (int) (rand.nextLong() & (DEFAULT_SAMPLE_SIZE - 1));
             p_imp[i] = p_imp[j];
             p_imp[j] = k;
         }
+        // The second half repeats the first, so that 3D lookups past 255 wrap around
+        System.arraycopy(p_imp, 0, p_imp, DEFAULT_SAMPLE_SIZE, DEFAULT_SAMPLE_SIZE);
 
         initPerlin1(rand);
     }
@@ -125,17 +127,17 @@ public class PerlinSampler implements NoiseSampler {
     @Override
     public double sample(double x, double y) {
         double t = x + N;
-        t = Math.abs(t);
-        int bx0 = (int) t & BM;
+        double floor = Math.floor(t);
+        int bx0 = (int) floor & BM;
         int bx1 = bx0 + 1 & BM;
-        double rx0 = t - (int) t;
+        double rx0 = t - floor;
         double rx1 = rx0 - 1;
 
         t = y + N;
-        t = Math.abs(t);
-        int by0 = (int) t & BM;
+        floor = Math.floor(t);
+        int by0 = (int) floor & BM;
         int by1 = by0 + 1 & BM;
-        double ry0 = t - (int) t;
+        double ry0 = t - floor;
         double ry1 = ry0 - 1;
 
         int i = p[bx0];

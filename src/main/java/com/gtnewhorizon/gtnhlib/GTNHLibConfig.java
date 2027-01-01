@@ -41,6 +41,11 @@ public class GTNHLibConfig {
     @Config.RequiresMcRestart
     public static boolean enableLocalizedItemChatComponents;
 
+    @Config.Comment("Show the config screens of all mods with a sidebar of categories and a central panel instead of nested screens")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableConfigSidebar;
+
     @Config.Comment("Enable client-side resource pack update checking for active packs")
     @Config.DefaultBoolean(true)
     public static boolean enableResourcePackUpdateCheck;
