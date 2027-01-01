@@ -4,8 +4,12 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.function.IntFunction;
+import java.util.function.ObjIntConsumer;
+import java.util.function.Predicate;
 
 import javax.annotation.Nullable;
+
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Stores a fixed number of int values as a palette of the distinct values and the palette index of each entry. An index
@@ -483,6 +487,89 @@ public final class PalettizedArray<T> {
             }
         }
         return counts;
+    }
+
+    /**
+     * Runs {@code action} on the object and the index of each entry that matches, in index order. {@code matcher} can
+     * run once for many entries with the same value, so its result must depend only on the object. Don't write into the
+     * array in {@code action}.
+     *
+     * @throws IllegalStateException if the array has no resolver
+     */
+    public void forEachEntry(Predicate<? super T> matcher, ObjIntConsumer<? super T> action) {
+        if (resolver == null) {
+            throw rejectMissingResolver();
+        }
+        if (palette == null) {
+            for (int i = 0; i < size; i++) {
+                T object = getObject(i);
+                if (matcher.test(object)) {
+                    action.accept(object, i);
+                }
+            }
+            return;
+        }
+        forEachPaletteEntry(matcher, action);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void forEachPaletteEntry(Predicate<? super T> matcher, ObjIntConsumer<? super T> action) {
+        // another thread can write an entry during the last loop. Pass the object that `matcher` tested
+        Object[] tested = new Object[palette.length];
+        boolean[] matches = new boolean[palette.length];
+        boolean hasMatch = false;
+        int usedSize = paletteSize;
+        boolean isZeroRejected = false;
+        for (int i = 0; i < usedSize; i++) {
+            T object = getPaletteObject(i);
+            tested[i] = object;
+            matches[i] = matcher.test(object);
+            hasMatch |= matches[i];
+            if (palette[i] == 0 && !matches[i]) {
+                isZeroRejected = true;
+            }
+        }
+
+        // An entry whose index is past the palette reads as the value 0. Test the indices that entries have, because a
+        // resolver can reject 0, and a write during the last loop can put a new value at an unused index.
+        if (uncheckedPadding && !isZeroRejected) {
+            int[] counts = countEntriesPerIndex();
+            for (int i = usedSize; i < counts.length; i++) {
+                if (counts[i] > 0) {
+                    T object = resolver.apply(palette[i]);
+                    tested[i] = object;
+                    matches[i] = matcher.test(object);
+                    hasMatch |= matches[i];
+                }
+            }
+        }
+        if (!hasMatch) {
+            return;
+        }
+
+        for (int i = 0; i < size; i++) {
+            int stored = readStored(i);
+            if (matches[stored]) {
+                action.accept((T) tested[stored], i);
+            }
+        }
+    }
+
+    /**
+     * Returns whether an entry has an index past the palette. An array read from damaged input can have such an entry,
+     * and the entry reads as the value 0.
+     *
+     * @throws IllegalStateException if the array has no palette
+     */
+    @ApiStatus.Internal
+    public boolean hasEntryPastPalette() {
+        int[] counts = countEntriesPerIndex();
+        for (int i = paletteSize; i < counts.length; i++) {
+            if (counts[i] > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static IllegalStateException rejectMissingResolver() {

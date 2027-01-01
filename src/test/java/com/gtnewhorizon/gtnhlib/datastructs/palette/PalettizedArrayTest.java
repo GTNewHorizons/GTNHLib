@@ -3,13 +3,20 @@ package com.gtnewhorizon.gtnhlib.datastructs.palette;
 import static com.gtnewhorizon.gtnhlib.datastructs.palette.TestArrays.readValues;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.Random;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -52,6 +59,8 @@ class PalettizedArrayTest {
     /**
      * The count of a palette index is the number of entries with the index's palette value, in a pass for the index and
      * in one pass for every index. An array without a palette has no palette index to count.
+     * {@link PalettizedArray#forEachEntry} passes the entries of a value to the action, and runs the matcher for each
+     * palette value, or for each entry when the array doesn't have a palette.
      */
     @ParameterizedTest
     @MethodSource("valuePools")
@@ -62,10 +71,24 @@ class PalettizedArrayTest {
         for (int i = 0; i < SECTION_SIZE; i++) {
             values[i] = pool[random.nextInt(pool.length)];
         }
-        PalettizedArray<Integer> array = PalettizedArray.copyOf(values, null);
+        PalettizedArray<Integer> array = PalettizedArray.copyOf(values, Integer::valueOf);
 
         int[] palette = array.copyPalette();
 
+        int wanted = values[SECTION_SIZE - 1];
+        int[] matcherCalls = new int[1];
+        List<Integer> matchedEntries = new ArrayList<>();
+        array.forEachEntry(value -> {
+            matcherCalls[0]++;
+            return value == wanted;
+        }, (value, index) -> {
+            assertEquals(wanted, value);
+            matchedEntries.add(index);
+        });
+        assertEquals(
+                IntStream.range(0, SECTION_SIZE).filter(i -> values[i] == wanted).boxed().collect(Collectors.toList()),
+                matchedEntries);
+        assertEquals(palette == null ? SECTION_SIZE : palette.length, matcherCalls[0]);
         if (palette == null) {
             assertThrows(IllegalStateException.class, () -> array.countEntriesWithIndex(0));
             assertThrows(IllegalStateException.class, array::countEntriesPerIndex);
@@ -159,16 +182,39 @@ class PalettizedArrayTest {
     /**
      * An entry read from damaged input whose index is past the palette reads 0 after {@link PalettizedArray#narrow},
      * and after new values fill the palette. Bits set in the unused fields of the last word don't count as entries.
+     * Without such an entry, {@link PalettizedArray#forEachEntry} doesn't resolve the value 0, and a value added during
+     * the loop doesn't read as 0.
      */
     @Test
     void damageInRestoredInputStaysOutOfTheEntries() {
         final int SAVED_VALUE = 5;
         final int NEW_VALUES = 3;
+        final int BITS = 2;
         // 2 bits fit 32 entries in a word, so the second word has one entry and 31 unused fields
         final int SIZE = 33;
         PalettizedArray<Integer> array = restoreDamaged(SIZE, SAVED_VALUE);
 
         assertEquals(SIZE - 1, array.countEntriesWithIndex(0));
+        assertTrue(array.hasEntryPastPalette());
+        List<Integer> zeroEntries = new ArrayList<>();
+        array.forEachEntry(value -> value == 0, (value, index) -> zeroEntries.add(index));
+        assertEquals(Collections.singletonList(1), zeroEntries);
+        PalettizedArray<Integer> undamaged = PalettizedArray
+                .restore(SIZE, BITS, new int[] { SAVED_VALUE }, new int[0], value -> {
+                    assertEquals(SAVED_VALUE, value);
+                    return value;
+                });
+        assertFalse(undamaged.hasEntryPastPalette());
+        int[] actionCalls = new int[1];
+        undamaged.forEachEntry(value -> value == SAVED_VALUE, (value, index) -> actionCalls[0]++);
+        assertEquals(SIZE, actionCalls[0]);
+        // entry 1 has the saved value, and the others have 0
+        PalettizedArray<Integer> changing = PalettizedArray
+                .restore(SIZE, BITS, new int[] { 0, SAVED_VALUE }, new int[] { 0b0100, 0 }, Integer::valueOf);
+        changing.forEachEntry(value -> value == 0, (value, index) -> {
+            assertNotEquals(1, index);
+            changing.set(1, SAVED_VALUE + 1);
+        });
         assertEquals(0, array.narrow().get(1));
         for (int i = 0; i < NEW_VALUES; i++) {
             array = array.set(2 + i, SAVED_VALUE + 1 + i);
@@ -198,10 +244,10 @@ class PalettizedArrayTest {
     }
 
     /**
-     * The constructor rejects a negative value. {@link PalettizedArray#getObject} and
-     * {@link PalettizedArray#getPaletteObject} throw when the array has no resolver.
-     * {@link PalettizedArray#getPaletteObject} also throws when the array has no palette, and for an index past the
-     * palette.
+     * The constructor rejects a negative value. {@link PalettizedArray#getObject},
+     * {@link PalettizedArray#getPaletteObject}, and {@link PalettizedArray#forEachEntry} throw when the array has no
+     * resolver. {@link PalettizedArray#getPaletteObject} also throws when the array has no palette, and for an index
+     * past the palette.
      */
     @Test
     void invalidUseIsRejected() {
@@ -216,6 +262,9 @@ class PalettizedArrayTest {
         assertThrows(IllegalArgumentException.class, () -> new PalettizedArray<>(SECTION_SIZE, -1, null));
         assertThrows(IllegalStateException.class, () -> withoutResolver.getObject(0));
         assertThrows(IllegalStateException.class, () -> withoutResolver.getPaletteObject(0));
+        assertThrows(
+                IllegalStateException.class,
+                () -> withoutResolver.forEachEntry(value -> true, (value, index) -> {}));
         assertThrows(IllegalStateException.class, () -> withoutPalette.getPaletteObject(0));
         assertThrows(IllegalArgumentException.class, () -> oneValue.getPaletteObject(1));
     }
@@ -227,7 +276,7 @@ class PalettizedArrayTest {
     private static PalettizedArray<Integer> restoreDamaged(int size, int savedValue) {
         final int BITS = 2;
         int[] wordHalves = { 0b1100, 0, ~0b11, -1 };
-        return PalettizedArray.restore(size, BITS, new int[] { savedValue }, wordHalves, null);
+        return PalettizedArray.restore(size, BITS, new int[] { savedValue }, wordHalves, Integer::valueOf);
     }
 
     /** Returns entries that take the values of {@code pool} in turn. */

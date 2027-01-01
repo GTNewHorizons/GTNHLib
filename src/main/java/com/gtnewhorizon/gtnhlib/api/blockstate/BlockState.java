@@ -36,6 +36,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public final class BlockState {
 
+    @ApiStatus.Internal
     public static final int NO_STORAGE_ID = -1;
 
     private static final int REGISTERED = -1;
