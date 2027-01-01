@@ -38,8 +38,10 @@ import lombok.Getter;
 import lombok.Setter;
 
 /// See [BlockState] header comment for the API contract and high-level behaviour of this type.
+/// @deprecated Use the block properties of [com.gtnewhorizon.gtnhlib.api.blockstate].
 @SuppressWarnings({ "resource", "unchecked", "ForLoopReplaceableByForEach", "rawtypes" })
 @ApiStatus.Internal
+@Deprecated
 public class BlockStateImpl implements BlockState {
 
     private final IObjectPool<BlockStateImpl> pool;

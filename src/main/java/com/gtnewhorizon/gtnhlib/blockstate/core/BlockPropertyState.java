@@ -2,6 +2,8 @@ package com.gtnewhorizon.gtnhlib.blockstate.core;
 
 /// Describes the resolution state of a single property value within a [BlockState].
 /// See the [BlockState] header comment for the full lifecycle description.
+/// @deprecated Use the block properties of [com.gtnewhorizon.gtnhlib.api.blockstate].
+@Deprecated
 public enum BlockPropertyState {
     /// The property reference is fully resolved and the value has been validated against a real block in the world.
     /// This is the normal state for properties obtained via
