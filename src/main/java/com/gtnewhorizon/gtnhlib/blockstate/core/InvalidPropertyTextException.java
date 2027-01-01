@@ -1,5 +1,7 @@
 package com.gtnewhorizon.gtnhlib.blockstate.core;
 
+/** @deprecated Use the block properties of {@link com.gtnewhorizon.gtnhlib.api.blockstate}. */
+@Deprecated
 public class InvalidPropertyTextException extends RuntimeException {
 
     public InvalidPropertyTextException(String message) {

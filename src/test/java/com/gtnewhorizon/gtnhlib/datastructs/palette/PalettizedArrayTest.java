@@ -142,7 +142,11 @@ class PalettizedArrayTest {
 
         assertHasValues(expected, narrowed);
         boolean hasPalette = remainingPool.length <= MAX_PALETTE_SIZE;
-        assertEquals(hasPalette ? remainingPool.length : 0, narrowed.getPaletteSize());
+        if (narrowed.getBits() < array.getBits()) {
+            assertEquals(hasPalette ? remainingPool.length : 0, narrowed.getPaletteSize());
+        } else {
+            assertSame(array, narrowed);
+        }
         if (narrowed.getBits() > 0) {
             int narrowerBits = narrowed.getBits() / 2;
             int largestStored = hasPalette ? remainingPool.length - 1 : maxValue;
@@ -154,14 +158,17 @@ class PalettizedArrayTest {
 
     /**
      * An entry read from damaged input whose index is past the palette reads 0 after {@link PalettizedArray#narrow},
-     * and after new values fill the palette.
+     * and after new values fill the palette. Bits set in the unused fields of the last word don't count as entries.
      */
     @Test
-    void indexPastRestoredPaletteKeepsReadingZero() {
+    void damageInRestoredInputStaysOutOfTheEntries() {
         final int SAVED_VALUE = 5;
         final int NEW_VALUES = 3;
-        PalettizedArray<Integer> array = restoreWithIndexPastPalette(SAVED_VALUE);
+        // 2 bits fit 32 entries in a word, so the second word has one entry and 31 unused fields
+        final int SIZE = 33;
+        PalettizedArray<Integer> array = restoreDamaged(SIZE, SAVED_VALUE);
 
+        assertEquals(SIZE - 1, array.countEntriesWithIndex(0));
         assertEquals(0, array.narrow().get(1));
         for (int i = 0; i < NEW_VALUES; i++) {
             array = array.set(2 + i, SAVED_VALUE + 1 + i);
@@ -213,11 +220,14 @@ class PalettizedArrayTest {
         assertThrows(IllegalArgumentException.class, () -> oneValue.getPaletteObject(1));
     }
 
-    /** Restores a 2-bit array whose palette has {@code savedValue} alone, and whose entry 1 has index 3. */
-    private static PalettizedArray<Integer> restoreWithIndexPastPalette(int savedValue) {
+    /**
+     * Returns a restored 2-bit array with {@code savedValue} as its only palette value. Entry 1 and every unused field
+     * of the second word have index 3, which is past the palette.
+     */
+    private static PalettizedArray<Integer> restoreDamaged(int size, int savedValue) {
         final int BITS = 2;
-        int[] wordHalves = { 0b1100, 0 };
-        return PalettizedArray.restore(SECTION_SIZE, BITS, new int[] { savedValue }, wordHalves, null);
+        int[] wordHalves = { 0b1100, 0, ~0b11, -1 };
+        return PalettizedArray.restore(size, BITS, new int[] { savedValue }, wordHalves, null);
     }
 
     /** Returns entries that take the values of {@code pool} in turn. */

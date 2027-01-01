@@ -71,78 +71,48 @@ public class BlockTestTint extends Block implements IBlockColor {
 
 ### BlockState Api
 
-Instead of relying on 4-bit metadata, model selection can resolved from full block state data via registered BlockProperty.
+A blockstate JSON selects models by the names and values of the block's properties. The property types are in
+`com.gtnewhorizon.gtnhlib.api.blockstate`:
 
-This allows:
-- Unlimited logical states (no 16-meta restriction)
-- Model variants based on TileEntity data
-- ItemStack-aware state resolution
-- Dynamic rendering behavior
+- a `MetaProperty` is stored in the metadata
+- a `SavedProperty` is saved in the world separately from the metadata. A `SavedProperty` needs Palettized
+- a `ContextualProperty` is computed from the surroundings or the tile entity
 
-BlockState resolution works in three steps:
-1. A `BlockProperty` is registered to a block (and optionally its item).
-2. The property provides values from:
-   - World + TileEntity
-   - ItemStack
-3. The JsonModel loader resolves model variants using those property values.
+`meta` is the metadata of the block, unless the block defines a property with that name.
 
-#### 1.Creating a BlockProperty
-
-Example: Direction property backed by TileEntity.
+#### 1. Property definition
 
 <pre>
-DirectionBlockProperty property = new DirectionBlockProperty() {
+public class BlockMachine extends Block implements IBlockWithProperties {
 
-    @Override
-    public String getName() {
-        return "facing";
-    }
+    public static final MetaProperty&lt;ForgeDirection&gt; FACING = MetaProperty
+            .ofEnum("facing", 0b0011, NORTH, EAST, SOUTH, WEST);
+    public static final ContextualProperty&lt;Boolean&gt; RUNNING = ContextualProperty.ofBoolean(
+            "running",
+            false,
+            (access, x, y, z, state) -&gt; access.getTileEntity(x, y, z) instanceof TileMachine tile && tile.isRunning());
 
-    @Override
-    public boolean hasTrait(BlockPropertyTrait trait) {
-        return switch (trait) {
-            case SupportsWorld, WorldMutable, StackMutable, SupportsStacks -> true;
-            default -> false;
-        };
+    &#64;Override
+    public void defineProperties(PropertyDefinition.Builder properties) {
+        properties.add(FACING, RUNNING);
     }
-
-    @Override
-    public ForgeDirection getValue(IBlockAccess world, int x, int y, int z) {
-        TileEntity te = world.getTileEntity(x, y, z);
-        if (te instanceof TileTestTintMul tile) {
-            return tile.getFacing();
-        }
-        return ForgeDirection.NORTH;
-    }
-
-    @Override
-    public void setValue(World world, int x, int y, int z, ForgeDirection value) {
-        TileEntity te = world.getTileEntity(x, y, z);
-        if (te instanceof TileTestTintMul tile) {
-            tile.setFacing(value);
-        }
-    }
-
-    @Override
-    public ForgeDirection getValue(ItemStack stack) {
-        return ForgeDirection.NORTH;
-    }
-};
+}
 </pre>
 
-#### 2.Registering the Property
+A renderer can call the reader of a `ContextualProperty` on another thread. When the value changes without a block
+update, call `World.markBlockForUpdate()` so the chunk is drawn again.
+
+#### 2. Item values
+
+The item uses the metadata that the item places, and the default value of each `SavedProperty` and
+`ContextualProperty`. To change the values, add an item reader in `defineProperties()`:
 
 <pre>
-BlockPropertyRegistry.registerProperty(block, property);
-BlockPropertyRegistry.registerProperty(Item.getItemFromBlock(block), property);
+properties.addItemReader((stack, state) -&gt; state.with(FACING, EAST));
 </pre>
-You must register:
-  - On the block (world state)
-  - On the item (inventory rendering)
 
-#### 3.Defining blockstate JSON
+#### 3. Blockstate JSON
 
-Example:
 <pre>
 {
   "variants": {
@@ -153,20 +123,6 @@ Example:
   }
 }
 </pre>
-
-The loader will:
-- Query property.getValue(...)
-- Build a state string like: facing=north
-- Resolve the correct model variant
-
-#### Supported Traits
-`BlockPropertyTrait` controls where the property works:
-- `SupportsWorld` → usable in world rendering
-- `SupportsStacks` → usable in item rendering
-- `WorldMutable` → value can be changed in world
-- `StackMutable` → value can be changed in ItemStack
-
-Only implement the traits you need.
 
 ### TODO
 - Add smooth shading to ModelISBRH.

@@ -10,6 +10,8 @@ import net.minecraft.world.World;
 import com.gtnewhorizon.gtnhlib.blockstate.core.BlockProperty;
 import com.gtnewhorizon.gtnhlib.blockstate.core.MetaBlockProperty;
 
+/** @deprecated Use the block properties of {@link com.gtnewhorizon.gtnhlib.api.blockstate}. */
+@Deprecated
 public interface FloatBlockProperty extends BlockProperty<Float> {
 
     @Override

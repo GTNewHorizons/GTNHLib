@@ -15,6 +15,8 @@ import com.gtnewhorizon.gtnhlib.blockstate.core.TransformableProperty;
 import com.gtnewhorizon.gtnhlib.geometry.Axis;
 import com.gtnewhorizon.gtnhlib.geometry.DirectionTransform;
 
+/** @deprecated Use the block properties of {@link com.gtnewhorizon.gtnhlib.api.blockstate}. */
+@Deprecated
 public interface AxisBlockProperty extends BlockProperty<Axis>, TransformableProperty<Axis> {
 
     @Override

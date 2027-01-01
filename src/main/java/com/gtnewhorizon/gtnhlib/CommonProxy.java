@@ -10,6 +10,7 @@ import net.minecraft.util.IChatComponent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 
+import com.gtnewhorizon.gtnhlib.api.blockstate.VanillaProperties;
 import com.gtnewhorizon.gtnhlib.blockstate.command.BlockStateCommand;
 import com.gtnewhorizon.gtnhlib.blockstate.init.BlockPropertyInit;
 import com.gtnewhorizon.gtnhlib.brigadier.BrigadierApi;
@@ -40,6 +41,7 @@ import com.gtnewhorizon.gtnhlib.test.block.BlockTest;
 import com.gtnewhorizon.gtnhlib.test.block.BlockTestAo;
 import com.gtnewhorizon.gtnhlib.test.block.BlockTestLectern;
 import com.gtnewhorizon.gtnhlib.test.block.BlockTestOutlineShape;
+import com.gtnewhorizon.gtnhlib.test.block.BlockTestProperties;
 import com.gtnewhorizon.gtnhlib.test.block.BlockTestTint;
 import com.gtnewhorizon.gtnhlib.test.block.BlockTestTintMul;
 import com.gtnewhorizon.gtnhlib.test.block.BlockWeightedRngTest;
@@ -50,6 +52,7 @@ import com.gtnewhorizon.gtnhlib.test.item.TestItem;
 import com.gtnewhorizon.gtnhlib.util.numberformatting.NumberFormatUtil;
 import com.mojang.brigadier.tree.CommandNode;
 
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.event.FMLConstructionEvent;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
@@ -87,6 +90,10 @@ public class CommonProxy {
             BlockYUVRotationTest.register();
             BlockXUVRotationTest.register();
             BlockXYUVRotationTest.register();
+            // a saved property needs a block state storage, and GTNHLib stops the game without one
+            if (Loader.isModLoaded("palettized")) {
+                BlockTestProperties.register();
+            }
         }
 
         if (GTNHLibConfig.enableTestItems) {
@@ -94,6 +101,7 @@ public class CommonProxy {
         }
 
         BlockPropertyInit.init();
+        VanillaProperties.define();
 
         ChatComponentCustomRegistry.register(ChatComponentNumber::new);
         ChatComponentCustomRegistry.register(ChatComponentFluid::new);
