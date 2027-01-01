@@ -32,6 +32,7 @@ public final class BlockClimbing {
         final int maxX = MathHelper.floor_double(box.maxX + CONTACT_DISTANCE);
         final int minZ = MathHelper.floor_double(box.minZ - CONTACT_DISTANCE);
         final int maxZ = MathHelper.floor_double(box.maxZ + CONTACT_DISTANCE);
+        if (!world.checkChunksExist(minX, y, minZ, maxX, y, maxZ)) return false;
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 if (!(world.getBlock(x, y, z) instanceof IBlockClimbableFromSide climbableBlock)) continue;
