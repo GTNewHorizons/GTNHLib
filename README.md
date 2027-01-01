@@ -1,11 +1,11 @@
 GTNHLib
 =======
 
-🌐 **Languages:** [English](README.md) | [Українська](README_uk.md)
-
 ## About
 
 Shared code library for GTNH mods.
+
+**[Read the documentation](docs/README.md)** to learn how to use it.
 
 ## Features
 
