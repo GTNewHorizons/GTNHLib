@@ -1,4 +1,4 @@
-package com.gtnewhorizon.gtnhlib.client.ResourcePackUpdater;
+package com.gtnewhorizon.gtnhlib.client.resourcePackUpdateChecker;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,17 +19,24 @@ import com.google.gson.JsonParser;
 
 final class GitHubReleaseClient {
 
-    private static final String USER_AGENT = "GTNHLib-RPUpdater";
+    private static final String USER_AGENT = "GTNHLib-RPUpdateChecker";
     private static final int TIMEOUT_MS = 10_000;
-    private static final String ASSET_NAME = "gtnh-pack-update.json";
+    private static final int RELEASES_PER_PAGE = 100;
+    private static final String ASSET_NAME = "gtnh_resource_pack_update_checker.json";
+    /** @deprecated Old name, still read so existing releases keep working. Use {@link #ASSET_NAME} */
+    @Deprecated
+    private static final String LEGACY_ASSET_NAME = "gtnh-pack-update.json";
 
     private GitHubReleaseClient() {}
 
-    static Optional<ReleaseMatch> findNewestCompatibleRelease(String owner, String repo, String targetLine)
+    static Optional<ReleaseMatch> findNewestCompatibleRelease(String owner, String repo, String targetVersion)
             throws IOException {
         List<ReleaseInfo> releases = fetchReleases(owner, repo);
         for (ReleaseInfo release : releases) {
             ReleaseAsset asset = release.findAsset(ASSET_NAME);
+            if (asset == null) {
+                asset = release.findAsset(LEGACY_ASSET_NAME);
+            }
             if (asset == null) {
                 continue;
             }
@@ -37,9 +44,13 @@ final class GitHubReleaseClient {
             if (meta == null) {
                 continue;
             }
-            if (matchesLine(meta.packGameVersion, targetLine)) {
-                RpUpdaterLog
-                        .debug("Found compatible release {} for {}/{} ({})", release.htmlUrl, owner, repo, targetLine);
+            if (GameVersion.listMatches(meta.packGameVersion, targetVersion)) {
+                ResourcePackUpdateCheckerLog.debug(
+                        "Found compatible release {} for {}/{} ({})",
+                        release.htmlUrl,
+                        owner,
+                        repo,
+                        targetVersion);
                 return Optional.of(new ReleaseMatch(meta.packVersion, release.htmlUrl));
             }
         }
@@ -73,7 +84,7 @@ final class GitHubReleaseClient {
     }
 
     private static List<ReleaseInfo> fetchReleases(String owner, String repo) throws IOException {
-        String url = "https://api.github.com/repos/" + owner + "/" + repo + "/releases?per_page=10";
+        String url = "https://api.github.com/repos/" + owner + "/" + repo + "/releases?per_page=" + RELEASES_PER_PAGE;
         JsonElement element = readJson(url);
         if (!element.isJsonArray()) {
             throw new IOException("Unexpected releases response");
@@ -125,24 +136,32 @@ final class GitHubReleaseClient {
         return releases;
     }
 
+    // Returns null for a broken file so the search moves on to older releases.
     private static ReleaseAssetMeta fetchAssetMeta(String downloadUrl) throws IOException {
-        JsonElement element = readJson(downloadUrl);
-        if (!element.isJsonObject()) {
-            throw new IOException("Unexpected asset response");
-        }
-        JsonObject obj = element.getAsJsonObject();
-        int schema = readOptionalInt(obj, "schema", -1);
-        if (schema != 1) {
-            RpUpdaterLog.warn("Unsupported asset schema {} at {}", schema, downloadUrl);
+        try {
+            JsonElement element = readJson(downloadUrl);
+            if (!element.isJsonObject()) {
+                ResourcePackUpdateCheckerLog.warn("Asset metadata is not a JSON object at {}", downloadUrl);
+                return null;
+            }
+            JsonObject obj = element.getAsJsonObject();
+            int schema = readOptionalInt(obj, "schema", -1);
+            if (schema != 1) {
+                ResourcePackUpdateCheckerLog.warn("Unsupported asset schema {} at {}", schema, downloadUrl);
+                return null;
+            }
+            String packGameVersion = readOptionalString(obj, "pack_game_version");
+            String packVersion = readOptionalString(obj, "pack_version");
+            if (packGameVersion == null || packVersion == null) {
+                ResourcePackUpdateCheckerLog.warn("Missing fields in asset metadata at {}", downloadUrl);
+                return null;
+            }
+            GameVersion.warnInvalidEntries(packGameVersion, downloadUrl);
+            return new ReleaseAssetMeta(packGameVersion, packVersion);
+        } catch (RuntimeException e) {
+            ResourcePackUpdateCheckerLog.warn("Invalid asset metadata at {}: {}", downloadUrl, e.toString());
             return null;
         }
-        String packGameVersion = readOptionalString(obj, "pack_game_version");
-        String packVersion = readOptionalString(obj, "pack_version");
-        if (packGameVersion == null || packVersion == null) {
-            RpUpdaterLog.warn("Missing fields in asset metadata at {}", downloadUrl);
-            return null;
-        }
-        return new ReleaseAssetMeta(packGameVersion, packVersion);
     }
 
     private static JsonElement readJson(String url) throws IOException {
@@ -195,19 +214,6 @@ final class GitHubReleaseClient {
             return -1;
         }
         return b.compareTo(a);
-    }
-
-    private static boolean matchesLine(String field, String targetLine) {
-        if (field == null || targetLine == null) {
-            return false;
-        }
-        for (String part : field.split(";")) {
-            String trimmed = part.trim();
-            if (!trimmed.isEmpty() && trimmed.equals(targetLine)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     static final class LatestReleasePair {
