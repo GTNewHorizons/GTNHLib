@@ -125,9 +125,9 @@ public class ModelISBRH implements ISimpleBlockRenderingHandler, IItemRenderer {
             }
 
             // iterates over the quads and dumps em into the tesselator, nothing special
-            rendered = true;
             for (final var quad : quads) {
                 if (quad.isTransparent() ? pass == 0 : pass == 1 && block.getRenderBlockPass() == 0) continue;
+                rendered = true;
                 int quadColor = color;
 
                 // If true use tintIndex color
