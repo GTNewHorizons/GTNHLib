@@ -19,7 +19,7 @@ public enum Mixins implements IMixins {
     EQUIPMENT_CHANGE_EVENT(Side.COMMON, "MixinEntityLivingBase"),
     BACKPORT_SERVER_TICKING(Side.COMMON, "MixinMinecraftServer"),
     GAME_RULES_API(Side.COMMON, "MixinGameRules"),
-    BRIGADIER(Side.COMMON, "MixinCommandHandler", "MixinCommandHelp"),
+    BRIGADIER(Side.COMMON, "MixinCommandHandler"),
     CLIMBABLE_BLOCK(Side.COMMON, "MixinForgeHooks_ClimbableBlock"),
     FONT_RENDERER(new MixinBuilder("Font rendering replacements").addClientMixins("MixinFontRenderer")
             .setPhase(Phase.EARLY).setApplyIf(() -> GTNHLibConfig.enableFontRendererMixin)),

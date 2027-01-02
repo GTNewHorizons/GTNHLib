@@ -8,10 +8,12 @@ import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
 
 import net.minecraft.command.CommandException;
+import net.minecraft.command.CommandHandler;
 import net.minecraft.command.CommandNotFoundException;
 import net.minecraft.command.ICommand;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.EnumChatFormatting;
@@ -31,6 +33,7 @@ import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.tree.CommandNode;
+import com.mojang.brigadier.tree.RootCommandNode;
 
 import lombok.extern.log4j.Log4j2;
 
@@ -49,7 +52,7 @@ public class BrigadierApi {
 
     @ApiStatus.Internal
     public static void init() {
-        dispatcher = new CommandDispatcher<>();
+        dispatcher = new CommandDispatcher<>(new RootNode());
         registerTestCommand();
     }
 
@@ -182,69 +185,26 @@ public class BrigadierApi {
      */
     public static Collection<ICommand> getPossibleCommands(ICommandSender sender) {
         return getCommandDispatcher().getRoot().getChildren().stream().filter(c -> c.canUse(sender))
-                .map(BrigadierApi::toICommandForHelpCommand).collect(Collectors.toList());
+                .map(c -> new BrigadierCommandWrapper(c.getName())).collect(Collectors.toList());
     }
 
     /**
-     * Wrap the given command node to {@link ICommand} with only used methods implemented.
-     *
-     * @param node the given command node
-     * @return the wrapper
+     * Registers a normal command for every Brigadier command, so Forge's CommandEvent, permissions, help and tab
+     * completion all work like they do for any other command. This is on the root node because some mods add to it
+     * directly instead of calling {@link CommandDispatcher#register}.
      */
-    private static ICommand toICommandForHelpCommand(CommandNode<?> node) {
-        return new ICommand() {
+    private static class RootNode extends RootCommandNode<ICommandSender> {
 
-            @Override
-            public String getCommandName() {
-                return node.getName();
+        @Override
+        public void addChild(CommandNode<ICommandSender> node) {
+            super.addChild(node);
+
+            CommandHandler handler = (CommandHandler) MinecraftServer.getServer().getCommandManager();
+            // An existing command with the same name wins
+            if (!handler.getCommands().containsKey(node.getName())) {
+                handler.registerCommand(new BrigadierCommandWrapper(node.getName()));
             }
-
-            @Override
-            public String getCommandUsage(ICommandSender sender) {
-                return node.getUsageText();
-            }
-
-            @Override
-            public List<String> getCommandAliases() {
-                return Collections.emptyList();
-            }
-
-            @Override
-            public void processCommand(ICommandSender sender, String[] args) {}
-
-            @Override
-            public boolean canCommandSenderUseCommand(ICommandSender sender) {
-                return false;
-            }
-
-            @Override
-            public List<String> addTabCompletionOptions(ICommandSender sender, String[] args) {
-                return Collections.emptyList();
-            }
-
-            @Override
-            public boolean isUsernameIndex(String[] args, int index) {
-                return false;
-            }
-
-            @Override
-            public int compareTo(@NotNull Object o) {
-                if (o instanceof ICommand otherCommand) {
-                    return getCommandName().compareTo(otherCommand.getCommandName());
-                }
-                return 0;
-            }
-
-            @Override
-            public String toString() {
-                return "DummyICommand{" + node.toString() + "}";
-            }
-
-            @Override
-            public int hashCode() {
-                return node.hashCode();
-            }
-        };
+        }
     }
 
 }
