@@ -1,5 +1,6 @@
 package com.gtnewhorizon.gtnhlib.chat.customcomponents;
 
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketBuffer;
 
@@ -28,9 +29,24 @@ public class ChatComponentItemName extends AbstractChatComponentBuffer<ChatCompo
         return new ChatComponentItemName(stack == null ? null : stack.copy());
     }
 
+    /** Returns false for items that fail for an unknown damage value. Their tooltip fails too. */
+    public boolean hasDisplayName() {
+        return getDisplayName() != null;
+    }
+
+    private String getDisplayName() {
+        try {
+            return stack.getDisplayName();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     @Override
     public String getUnformattedTextForChat() {
-        return stack == null ? "" : stack.getDisplayName();
+        if (stack == null) return "";
+        String name = getDisplayName();
+        return name != null ? name : String.valueOf(Item.itemRegistry.getNameForObject(stack.getItem()));
     }
 
     @Override

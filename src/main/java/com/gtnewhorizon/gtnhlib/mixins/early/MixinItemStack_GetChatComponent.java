@@ -33,10 +33,11 @@ public class MixinItemStack_GetChatComponent {
 
         // Mirror vanilla func_151000_E(): root "[" + item name + "]" as siblings, style on root covers everything.
         ChatComponentText root = new ChatComponentText("[");
-        root.appendSibling(new ChatComponentItemName(stack));
+        ChatComponentItemName name = new ChatComponentItemName(stack);
+        root.appendSibling(name);
         root.appendSibling(new ChatComponentText("]"));
 
-        if (stack.getItem() != null) {
+        if (stack.getItem() != null && name.hasDisplayName()) {
             NBTTagCompound nbttagcompound = new NBTTagCompound();
             stack.writeToNBT(nbttagcompound);
             root.getChatStyle().setChatHoverEvent(
