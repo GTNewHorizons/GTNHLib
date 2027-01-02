@@ -323,3 +323,14 @@ commands.title.icon.single=Changed title icon for %s
 # Brigadier command errors
 gtnhlib.chat.command.incomplete=Incomplete command
 gtnhlib.chat.command.more_usages=... and %s more
+
+# /blockstate command
+gtnhlib.chat.blockstate.header=-- Properties:
+gtnhlib.chat.blockstate.meta=meta: %s (0b%s)
+gtnhlib.chat.blockstate.value=%s: %s
+gtnhlib.chat.blockstate.no_block=You must be looking at a block to use this command.
+gtnhlib.chat.blockstate.not_loaded=There is no loaded block at these coordinates.
+gtnhlib.chat.blockstate.no_property=The block doesn't have the property '%s'.
+gtnhlib.chat.blockstate.no_value=Property '%s' doesn't have the value '%s'. Expected: %s
+gtnhlib.chat.blockstate.range=%s to %s
+gtnhlib.chat.blockstate.not_stored=Property '%s' can't be set, because its value is computed.
