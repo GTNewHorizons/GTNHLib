@@ -1,14 +1,18 @@
 package com.gtnewhorizon.gtnhlib.api.blockstate;
 
 import java.util.function.IntPredicate;
+import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
 import com.gtnewhorizon.gtnhlib.datastructs.palette.PalettizedArray;
 
+import it.unimi.dsi.fastutil.objects.Reference2BooleanMap;
+import it.unimi.dsi.fastutil.objects.Reference2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 
@@ -24,15 +28,16 @@ import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
  *
  * The {@code mayContain} methods read only the palette. False is exact. True can be wrong, because a palette can have
  * states that no block has, and because the methods return true for a section without a palette. The {@code contains}
- * methods and {@link #getStateCounts} are exact, and can read each block. A {@code mayContain} query for air can too.
+ * methods, {@link #forEachBlock}, and {@link #getStateCounts} are exact, and can read each block. A {@code mayContain}
+ * query for air can too.
  *
  * <p>
  * Sections have palettes when Palettized is installed. A section with more than 256 states doesn't have a palette.
  *
  * <p>
  * Block IDs are the numeric IDs of the loaded world. When Palettized is installed, a block of a removed mod has the
- * same ID as before the removal. Otherwise, the {@code contains} methods and {@link #getStateCounts} read the block as
- * air.
+ * same ID as before the removal. Otherwise, the {@code contains} methods, {@link #forEachBlock}, and
+ * {@link #getStateCounts} read the block as air.
  */
 public final class PaletteQueries {
 
@@ -82,6 +87,60 @@ public final class PaletteQueries {
         return contains(section, getStoredStates(section), present -> present == state);
     }
 
+    /**
+     * Runs {@code action} on each block in the section that matches:
+     *
+     * <pre>
+     * PaletteQueries.forEachBlock(
+     *         chunk,
+     *         section,
+     *         state -&gt; state.getBlock() == Blocks.chest,
+     *         (state, x, y, z) -&gt; LOG.info("Chest at {}, {}, {}", x, y, z));
+     * </pre>
+     *
+     * {@code x}, {@code y}, and {@code z} are world coordinates.
+     *
+     * <p>
+     * {@code matcher} runs on a {@link BlockState}, which has no world position. Its result must depend only on the
+     * state.
+     *
+     * <p>
+     * {@code action} can safely change the block at {@code x}, {@code y}, {@code z}. If it changes another block in the
+     * section, the scan may still use the old block.
+     *
+     * @param chunk the chunk that {@code section} is in
+     */
+    public static void forEachBlock(Chunk chunk, ExtendedBlockStorage section, Predicate<BlockState> matcher,
+            BlockAction action) {
+        ObjIntConsumer<BlockState> indexedAction = (state, index) -> action.accept(
+                state,
+                chunk.xPosition * 16 + (index & 15),
+                section.getYLocation() + (index >> 8),
+                chunk.zPosition * 16 + (index >> 4 & 15));
+        PalettizedArray<BlockState> states = BlockStates.findSectionStates(section);
+        if (states != null) {
+            states.forEachEntry(matcher, indexedAction);
+            return;
+        }
+
+        Reference2BooleanMap<BlockState> results = new Reference2BooleanOpenHashMap<>();
+        BlockState previous = null;
+        boolean matches = false;
+        for (int i = 0; i < SECTION_SIZE; i++) {
+            BlockState state = readState(section, null, i);
+            if (state != previous) {
+                previous = state;
+                if (!results.containsKey(state)) {
+                    results.put(state, matcher.test(state));
+                }
+                matches = results.getBoolean(state);
+            }
+            if (matches) {
+                indexedAction.accept(state, i);
+            }
+        }
+    }
+
     /** Returns a new map with the number of blocks of each state in the section, air included. */
     public static Reference2IntMap<BlockState> getStateCounts(ExtendedBlockStorage section) {
         PalettizedArray<BlockState> states = BlockStates.findSectionStates(section);
@@ -112,7 +171,7 @@ public final class PaletteQueries {
                 return true;
             }
         }
-        return matcher.test(BlockStates.AIR) && hasDamagedIndex(states);
+        return matcher.test(BlockStates.AIR) && states.hasEntryPastPalette();
     }
 
     private static boolean contains(ExtendedBlockStorage section, @Nullable PalettizedArray<BlockState> states,
@@ -123,20 +182,10 @@ public final class PaletteQueries {
                     return true;
                 }
             }
-            return matcher.test(BlockStates.AIR) && hasDamagedIndex(states);
+            return matcher.test(BlockStates.AIR) && states.hasEntryPastPalette();
         }
         for (int i = 0; i < SECTION_SIZE; i++) {
             if (matcher.test(readState(section, states, i))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean hasDamagedIndex(PalettizedArray<BlockState> states) {
-        int[] indexCounts = states.countEntriesPerIndex();
-        for (int i = states.getPaletteSize(); i < indexCounts.length; i++) {
-            if (indexCounts[i] > 0) {
                 return true;
             }
         }
@@ -170,5 +219,11 @@ public final class PaletteQueries {
         int y = index >> 8;
         int z = index >> 4 & 15;
         return BlockStates.getState(section.getBlockByExtId(x, y, z), section.getExtBlockMetadata(x, y, z));
+    }
+
+    @FunctionalInterface
+    public interface BlockAction {
+
+        void accept(BlockState state, int x, int y, int z);
     }
 }

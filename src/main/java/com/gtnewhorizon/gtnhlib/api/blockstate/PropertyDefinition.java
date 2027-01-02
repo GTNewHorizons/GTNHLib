@@ -8,6 +8,8 @@ import java.util.Set;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.IBlockAccess;
 
+import org.jetbrains.annotations.ApiStatus;
+
 import com.google.common.collect.ImmutableList;
 
 /**
@@ -75,6 +77,7 @@ public final class PropertyDefinition {
      * Returns how many combinations of {@link SavedProperty} values the block has. Two booleans and a number from 0 to
      * 15 make 64. A block without a {@code SavedProperty} has 1.
      */
+    @ApiStatus.Internal
     public int countSavedCombinations() {
         return savedCombinations;
     }
